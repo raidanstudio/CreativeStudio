@@ -14,9 +14,14 @@
     "typecheck": "tsc --noEmit",
     "lint": "oxlint --deny-warnings apps packages scripts",
     "test": "vitest run",
+    "test:e2e": "vitest run --config vitest.e2e.config.ts",
     "verify": "npm run typecheck && npm run lint && npm test",
     "check:env": "node scripts/validate-env.mjs",
-    "check:secrets": "node scripts/check-no-secrets.mjs"
+    "check:secrets": "node scripts/check-no-secrets.mjs",
+    "check:worker": "node scripts/verify-worker-e2e.mjs",
+    "check:worker-vars": "node scripts/check-worker-vars.mjs",
+    "preflight": "node scripts/preflight-deploy.mjs",
+    "health": "node scripts/health-check.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",

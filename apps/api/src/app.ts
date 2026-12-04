@@ -4,6 +4,8 @@ import { parsePlanDescriptor } from "./parse.ts";
 
 export type Env = {
   BILLING_POLICY?: string;
+  /** Which deployment this is: "production" or "development". Reported by /healthz. */
+  DEPLOYMENT_ENV?: string;
   ALLOW_PAID_SERVICES?: string;
   ALLOW_USAGE_OVERAGE?: string;
   ALLOW_PAID_AI_APIS?: string;
@@ -74,7 +76,11 @@ app.get("/healthz", (c) =>
     {
       status: "ok",
       service: "raidanstudio-api",
-      billingPolicy: c.env?.BILLING_POLICY
+      billingPolicy: c.env?.BILLING_POLICY,
+      // Identity, not decoration: the deploy pipeline requires this to match the
+      // environment it just deployed, so a health check cannot be satisfied by a
+      // different Worker that happens to answer the same shape.
+      environment: c.env?.DEPLOYMENT_ENV ?? null
     },
     200
   )

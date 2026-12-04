@@ -67,6 +67,33 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # The configuration that would ship, read from apps/api/wrangler.toml. Fails on a
+      # paid flag, a missing policy, or a deployment env that does not match the target.
+      - run: npm run check:worker-vars -- --env production
+      - run: npm run check:worker-vars -- --env development
       # Dry run only: proves the Worker and its workspace package bundle, deploys nothing.
-      - run: npx wrangler deploy --dry-run --outdir ../../.wrangler/dry-run
+      # It bundles the production environment so the configuration that ships is the one
+      # CI proves.
+      - run: npx wrangler deploy --dry-run --env production --outdir ../../.wrangler/dry-run
         working-directory: apps/api
+
+  worker-e2e:
+    name: worker runtime (health + fail-closed)
+    runs-on: ubuntu-latest
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - name: Checkout (SHA-256 repository, by ref name)
+        run: |
+          git init -q -b ci --object-format=sha256 .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}"
+          git fetch -q --no-tags --depth=1 origin "+${GITHUB_REF}:refs/remotes/ci/target"
+          git checkout -q --detach refs/remotes/ci/target
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Starts a real wrangler runtime twice: once with the zero-cost configuration and
+      # once with a paid policy forced in. The second must refuse with 503.
+      - run: npm run test:e2e

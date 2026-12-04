@@ -31,6 +31,8 @@
 
 **قبول:** deployment health checks ناجحة، Access خاص، استهلاك دون 70% من الحصص، لا دفع ولا trial credits، وتوثيق cold start/availability.
 
+- **حالة (2026-12-04):** خط النشر جاهز ومُثبت محلياً، **ولم يُنفَّذ أي نشر**. المُنجَز: بوابة preflight تنفّذية تطبع الحقول السبعة الإلزامية وترفض أي flag مدفوع (بأي حالة أحرف) أو حصة ≥ 85% أو مضيفاً خارج `ALLOWED_API_HOSTS`؛ بوابة ثانية `check:worker-vars` تقرأ `apps/api/wrangler.toml` نفسه (لا بيئة المُشغِّل) وترفض flag مدفوعاً أو `BILLING_POLICY` غير `free_only` أو `DEPLOYMENT_ENV` لا يطابق البيئة؛ فاحص صحة صارم يرفض صفحة Access بصيغة HTML، وأي `service` غير `raidanstudio-api`، وأي `environment` لا يطابق `--expect-environment`، ويرفض إرسال بيانات Access عبر `http`؛ اختبار runtime حقيقي عبر `wrangler dev` يثبت الخدمة مع `free_only` والرفض `503` مع `paid` ورفض البيئة الخاطئة؛ بيئتا `development`/`production` تُحزَمان بـ dry-run؛ وworkflow باسم `deploy` بمُشغِّل واحد فقط (`workflow_dispatch`) ومن `main` فقط خلف بيئة محمية، بترتيب preflight ثم البوابة ثم dry-run ثم النشر ثم health check مثبّت على البيئة المُرسَلة. التفاصيل والإجراء التشغيلي في `docs/HOSTING.md`. **المتبقّي:** رمز Cloudflare بأقل صلاحيات وأسرار ومتغيّرات البيئتين (`PUBLIC_API_URL`, `ALLOWED_API_HOSTS`) وموافقة النشر — غير موجودة محلياً.
+
 ## Phase 3 — Data plane (existing free resources first)
 
 - إعادة استخدام Supabase Free الحالي بعد schema audit.

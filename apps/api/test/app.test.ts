@@ -38,6 +38,20 @@ describe("api", () => {
     expect(body.status).toBe("ok");
     expect(body.service).toBe("raidanstudio-api");
     expect(body.billingPolicy).toBe("free_only");
+    // Undeclared: this is not a deployed environment, so the health check can
+    // never accept it as one.
+    expect(body.environment).toBeNull();
+  });
+
+  it("identifies the deployment in the health payload", async () => {
+    const response = await request("/healthz", {}, {
+      BILLING_POLICY: "free_only",
+      DEPLOYMENT_ENV: "production"
+    });
+
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as Record<string, unknown>;
+    expect(body.environment).toBe("production");
   });
 
   it("publishes the quota thresholds", async () => {
