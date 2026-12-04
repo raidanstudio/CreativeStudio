@@ -28,6 +28,12 @@ workers_dev = true
 BILLING_POLICY = "free_only"
 # Reported by /healthz so a health check can prove which deployment answered.
 DEPLOYMENT_ENV = "development"
+# Token verification. The issuer is the published Supabase project URL, not a secret;
+# AUTH_SECRET is a Worker secret and is never written to this file.
+AUTH_ISSUER = "https://ljzpdhwmpvuipjiupckj.supabase.co/auth/v1"
+AUTH_AUDIENCE = "authenticated"
+RATE_LIMIT_PER_MINUTE = "60"
+QUOTA_USAGE_PERCENT = "0"
 
 [env.production]
 name = "raidanstudio-api"
@@ -44,6 +50,10 @@ ALLOW_PAID_SERVICES = "false"
 ALLOW_USAGE_OVERAGE = "false"
 ALLOW_PAID_AI_APIS = "false"
 ALLOW_PLAN_UPGRADES = "false"
+AUTH_ISSUER = "https://ljzpdhwmpvuipjiupckj.supabase.co/auth/v1"
+AUTH_AUDIENCE = "authenticated"
+RATE_LIMIT_PER_MINUTE = "60"
+QUOTA_USAGE_PERCENT = "0"
 
 # Enabled only by the runbook step "attach hostname", never before the origin is
 # deployed and health-checked (docs/SUBDOMAINS.md).

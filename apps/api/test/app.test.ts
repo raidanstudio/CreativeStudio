@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { app, type Env } from "../src/app.ts";
+import { authEnv } from "./token.ts";
 
 const FREE_ONLY: Env = { BILLING_POLICY: "free_only" };
 
@@ -210,5 +211,61 @@ describe("api", () => {
     });
 
     expect(response.status).toBe(200);
+  });
+});
+
+describe("readiness", () => {
+  it("is ready when policy, auth and registry are configured", async () => {
+    const response = await request("/readyz", {}, authEnv());
+
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as Record<string, unknown>;
+    expect(body.status).toBe("ready");
+    expect(body.checks).toEqual({
+      policy: "ok",
+      auth: "ok",
+      registry: "ok",
+      store: "not_configured"
+    });
+  });
+
+  it("is not ready, and names auth, when no verification key is configured", async () => {
+    const response = await request("/readyz", {}, { BILLING_POLICY: "free_only" });
+
+    expect(response.status).toBe(503);
+    const body = (await response.json()) as { status: string; checks: Record<string, string> };
+    expect(body.status).toBe("not_ready");
+    expect(body.checks.auth).toBe("fail");
+  });
+
+  it("is not ready when the issuer is missing", async () => {
+    const env = authEnv();
+    delete env.AUTH_ISSUER;
+
+    const response = await request("/readyz", {}, env);
+
+    expect(response.status).toBe(503);
+    const body = (await response.json()) as { checks: Record<string, string> };
+    expect(body.checks.auth).toBe("fail");
+  });
+
+  it("reports a failing policy check instead of being blocked by the gate", async () => {
+    const response = await request("/readyz", {}, { BILLING_POLICY: "paid" });
+
+    expect(response.status).toBe(503);
+    const body = (await response.json()) as { status: string; checks: Record<string, string> };
+    expect(body.checks.policy).toBe("fail");
+  });
+
+  it("stays answerable while the zero-cost gate blocks everything else", async () => {
+    const env = { BILLING_POLICY: "free_only", ALLOW_PAID_SERVICES: "true" };
+
+    const ready = await request("/readyz", {}, env);
+    const health = await request("/healthz", {}, env);
+
+    expect(ready.status).toBe(503);
+    expect(health.status).toBe(503);
+    const body = (await ready.json()) as { checks: Record<string, string> };
+    expect(body.checks.policy).toBe("fail");
   });
 });

@@ -58,6 +58,19 @@
 
 **قبول:** health/readiness، auth tests، rate limits، retries، quotas، free-only policy tests.
 
+- **حالة (2026-12-04):** السطح مُنفَّذ ومُثبت محلياً، **ولا نشر ولا اتصال بقاعدة بيانات**. المُنجَز:
+  `@raidan/auth` يتحقق من JWT بنفسه (allowlist للخوارزميات، مطابقة `iss`/`aud`، `exp` إلزامي بتفاوت
+  60 ثانية، حارس تكرار `jti`)، و`@raidan/agents` يطبّق أسبقية توجيه صريحة ترفض الوكيل المدفوع وقت
+  التوجيه، و`@raidan/resilience` يوفّر `retry()` (idempotent فقط، أخطاء عابرة فقط، بسقف وميزانية) و
+  `FixedWindowLimiter` محدود المفاتيح. المسارات: `/healthz`, `/readyz`, `/api/v1/policy/*`,
+  `/api/v1/agents`, `/api/v1/agents/route`, `/mcp` (JSON-RPC مع `mcp:read`/`mcp:write`)،
+  `/a2a/tasks`؛ كل مسار محمي برمز مُتحقَّق وكل طلب محمي يُدقَّق مرة واحدة دون تسجيل ترويسة التصريح.
+  `npm run verify` أخضر (23 ملفاً / 287 اختباراً)، وبوابتا `check:worker-vars` ترفضان الآن `AUTH_ISSUER`
+  غير HTTPS أو `AUTH_AUDIENCE` مفقوداً أو `AUTH_SECRET` داخل `[vars]` أو حد معدل/نسبة حصة غير صالحين.
+  العقد الكامل في `docs/API.md` و`docs/AGENTS.md`. **المتبقّي (خطوة المالك):** إضافة `AUTH_SECRET` كسرّ
+  Worker، وضبط `QUOTA_USAGE_PERCENT` من القياس الحقيقي، وربط `ProjectStore` بـ Supabase بعد تطبيق
+  المرحلة 3، ومراجعة binding حد معدل عالمي إن أردنا حداً يتجاوز الـ isolate.
+
 ## Phase 5 — Creative workflow
 
 - Writing → Visual Development → Production → Review → Final.
