@@ -42,6 +42,11 @@
 
 **قبول:** migrations versioned، RLS، tests، quotas monitor، backup/restore غير مدفوع، ولا حذف أو ترحيل بيانات موجودة.
 
+- **حالة (2026-12-04):** المخطط والـ migrations مكتوبة ومُثبتة على PostgreSQL حقيقي محلياً (PGlite):
+  4 ملفات مرتّبة بـ checksums، وقيود قاعدة البيانات تفرض بوابة الإنتاج والسجل الإلحاقي وتكلفة
+  الصفر وعزل المستأجرين، و`db:audit` يفحص RLS والسياسات والامتيازات. **لم تُطبَّق على Supabase**؛
+  التطبيق خطوة يملكها المالك وفيها سلسلة اتصال (`docs/DATA-MODEL.md`).
+
 ## Phase 4 — API, agents, MCP & A2A
 
 - API صغير request-driven.

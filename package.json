@@ -21,11 +21,15 @@
     "check:worker": "node scripts/verify-worker-e2e.mjs",
     "check:worker-vars": "node scripts/check-worker-vars.mjs",
     "preflight": "node scripts/preflight-deploy.mjs",
-    "health": "node scripts/health-check.mjs"
+    "health": "node scripts/health-check.mjs",
+    "db:migrate": "node scripts/db-migrate.mjs",
+    "db:audit": "node scripts/db-audit.mjs"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
     "@types/node": "^22.20.7",
     "oxlint": "^1.96.0",
+    "pg": "^8.23.1",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2",
     "wrangler": "^4.171.0"

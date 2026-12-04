@@ -30,6 +30,8 @@ npm run check:worker   # start the Worker twice: free_only must serve, paid must
 npm run check:worker-vars  # read apps/api/wrangler.toml: paid flags, policy, env identity
 npm run preflight      # zero-cost pre-deploy report; exits 1 when blocked
 npm run health         # strict health check against a live URL
+npm run db:migrate     # apply db/migrations (needs DATABASE_URL; --dry-run lists first)
+npm run db:audit       # post-apply audit: RLS, policies, append-only, drift, anon grants
 npm run dev -w @raidan/api    # local worker via wrangler (wrangler.toml sets BILLING_POLICY)
 npm run deploy:dry-run -w @raidan/api   # bundle the production environment, deploy nothing
 ```
@@ -74,7 +76,9 @@ editing the workflow, and check out by ref name in any new job.
 ```
 apps/api/            Cloudflare Worker that exposes the policy gate
 packages/policy/     dependency-free decision engine (default-deny)
-scripts/             environment validator, tracked-secret scanner, local bootstrap
+packages/domain/     shared pipeline stages and entity types (pure, no I/O)
+db/migrations/       ordered, checksummed PostgreSQL migrations
+scripts/             environment validator, tracked-secret scanner, migration runner, local bootstrap
 docs/                architecture, policy, plans
 infra/cloudflare/    existing deployed Worker source (do not modify without approval)
 ```
@@ -115,6 +119,33 @@ The HTTP boundary additionally rejects unknown fields (so `usage_percent` cannot
 ignored), non-JSON content types (`415`), oversized declared bodies (`413`), and a known path with
 the wrong method (`405`).
 
+## Database
+
+`db/migrations/*.sql` is the only description of the schema, and it is executed rather than
+reviewed: `scripts/test/db-schema.test.mjs` applies the real files to PGlite (PostgreSQL compiled to
+WASM) and then tries to break each guarantee. No server and no credentials are needed for
+`npm test`; PGlite is a dev dependency and nothing ships from it.
+
+`scripts/lib/migrate.mjs` is shared by the CLI and the tests. It orders files by version, hashes
+each file after normalizing line endings (a CRLF checkout must not look like drift), applies each
+migration in its own transaction, and records version + checksum in `schema_migrations`. On a later
+run a changed checksum, or a file that disappeared, raises `MigrationDriftError` and the CLI exits
+`3`: history is fixed by adding a migration, never by editing an applied one.
+
+`npm run db:audit` answers what the migration log cannot: RLS is on for every table, every tenant
+table has a policy, history tables have BEFORE UPDATE/DELETE triggers, no `bytea` column exists,
+`anon` holds no grant, the helper functions are still `SECURITY DEFINER`, and no file is pending or
+drifted. Run it after `db:migrate` and before any service points at the database.
+
+The invariants that matter live in SQL, not only in TypeScript: the production gate is a CHECK
+constraint, asset versions and audit events are append-only by trigger, `shots.estimated_cost_usd`
+is constrained to `0`, and child tables reference `(tenant_id, parent_id)` so one tenant cannot
+attach a row to another. `packages/domain` mirrors the stage machine for callers, but the database
+is the last word.
+
+Applying the migrations to Supabase is an owner action with a connection string; the procedure,
+bootstrap snippet, and rollback story are in `docs/DATA-MODEL.md`.
+
 ## Secret scan
 
 `scripts/check-no-secrets.mjs` scans every tracked file, including `docs/` and `prompts/`, and
@@ -127,10 +158,11 @@ the rule name are printed — never the value.
 
 ## Not in this phase
 
-Supabase schema and migrations, the Arabic control-center UI, MCP/A2A gateways, and the local
-sync bridge. Each waits for its own approved phase in `docs/EXECUTION-PLAN.md`. Worker deployment
-is implemented as a pipeline but has not been executed: it waits for owner credentials and an
-approved dispatch (`docs/HOSTING.md`).
+Wiring the API to the database, the Arabic control-center UI, MCP/A2A gateways, and the local sync
+bridge. Each waits for its own approved phase in `docs/EXECUTION-PLAN.md`. Worker deployment is
+implemented as a pipeline but has not been executed: it waits for owner credentials and an approved
+dispatch (`docs/HOSTING.md`). The migrations are written and tested but have not been applied to
+Supabase (`docs/DATA-MODEL.md`).
 
 ## Cost
 
