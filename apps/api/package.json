@@ -10,7 +10,11 @@
     "deploy": "node -e \"console.error('Deployment is manual: dispatch .github/workflows/deploy.yml (workflow_dispatch) after the docs/HOSTING.md preflight. A direct wrangler deploy belongs to that runbook only.'); process.exit(1)\""
   },
   "dependencies": {
+    "@raidan/agents": "^0.1.0",
+    "@raidan/auth": "^0.1.0",
+    "@raidan/domain": "^0.1.0",
     "@raidan/policy": "^0.1.0",
+    "@raidan/resilience": "^0.1.0",
     "hono": "^4.13.23"
   }
 }
