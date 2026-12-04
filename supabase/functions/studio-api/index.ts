@@ -150,7 +150,6 @@ Deno.serve(async (request) => {
     method: "POST",
     headers: {
       "apikey": secretKey,
-      "Authorization": "Bearer " + secretKey,
       "Content-Type": "application/json",
       "Accept": "application/json"
     },
