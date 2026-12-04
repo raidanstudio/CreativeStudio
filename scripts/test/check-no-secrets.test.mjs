@@ -47,7 +47,9 @@ describe("scanContent", () => {
   });
 
   it("flags a PEM private key header", () => {
-    expect(rules("-----BEGIN RSA PRIVATE KEY-----")).toContain("private-key-block");
+    const header = ["-----BEGIN ", "RSA PRIVATE KEY", "-----"].join("");
+
+    expect(rules(header)).toContain("private-key-block");
   });
 
   it("does not flag the placeholder conventions used by .env.example", () => {
