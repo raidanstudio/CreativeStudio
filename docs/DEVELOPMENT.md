@@ -74,9 +74,12 @@ editing the workflow, and check out by ref name in any new job.
 ## Layout
 
 ```
-apps/api/            Cloudflare Worker that exposes the policy gate
+apps/api/            Cloudflare Worker: policy gate, token auth, agents, MCP, A2A
 packages/policy/     dependency-free decision engine (default-deny)
-packages/domain/     shared pipeline stages and entity types (pure, no I/O)
+packages/domain/     shared pipeline stages, entity types, audit records (pure, no I/O)
+packages/auth/       JWT verification, scope matching, replay guard
+packages/agents/     agent registry, routing precedence, A2A envelope validation
+packages/resilience/ bounded retry and fixed-window rate limiter
 db/migrations/       ordered, checksummed PostgreSQL migrations
 scripts/             environment validator, tracked-secret scanner, migration runner, local bootstrap
 docs/                architecture, policy, plans
@@ -98,6 +101,35 @@ The guard covers `/healthz` deliberately: a misconfigured deployment must fail i
 check rather than report healthy while contradicting `docs/FREE-TIER-DEPLOYMENT.md`. The 503 body
 includes the effective `billingPolicy` and the list of `violations` so the misconfiguration is
 visible from the failing endpoint.
+
+## API, auth and agents
+
+`createApp(options)` composes the worker in one fixed order, and each step is testable in isolation:
+
+1. zero-cost gate (skipped only for `/readyz`),
+2. quota gate — `QUOTA_USAGE_PERCENT >= 85` refuses mutating protected requests with `QUOTA_STOP`,
+3. token resolution — `@raidan/auth` verifies the JWT and claims a `jti` in the replay guard,
+4. rate limit — per-isolate fixed window keyed by actor subject, else client IP,
+5. audit — exactly one record per protected request, including denials,
+6. scope guard, then the handler.
+
+`packages/auth` verifies compact JWS with a fixed algorithm allowlist, exact issuer, audience
+(normalising Supabase's space-delimited `scope`), mandatory `exp` with skew, and a replay guard.
+`packages/agents` holds the registry contract and the routing precedence documented in
+`docs/AGENTS.md`; a paid agent is refused at routing time rather than filtered out silently.
+`packages/resilience` provides `retry()` (idempotent-only, transient-only, ceiling and budget) and
+`FixedWindowLimiter` (bounded key store, honest `Retry-After`). The limiter is per isolate: a global
+limit needs a reviewed Cloudflare binding and is explicitly out of scope.
+
+The endpoint and error-code contract is `docs/API.md`. Tests mint short-lived HS256 fixtures at run
+time (`apps/api/test/token.ts`); no token is ever committed.
+
+## Readiness
+
+`GET /readyz` reports `policy`, `auth`, `registry`, and `store`. It answers even when the zero-cost
+gate would block every other route, because a probe that cannot explain a misconfiguration is
+useless. Policy, auth, or registry failing makes it `503 not_ready`; `store: not_configured` does
+not, because read tools work and write tools say so.
 
 ## Decision engine
 
@@ -158,11 +190,12 @@ the rule name are printed — never the value.
 
 ## Not in this phase
 
-Wiring the API to the database, the Arabic control-center UI, MCP/A2A gateways, and the local sync
-bridge. Each waits for its own approved phase in `docs/EXECUTION-PLAN.md`. Worker deployment is
-implemented as a pipeline but has not been executed: it waits for owner credentials and an approved
-dispatch (`docs/HOSTING.md`). The migrations are written and tested but have not been applied to
-Supabase (`docs/DATA-MODEL.md`).
+Wiring the API to the database, the Arabic control-center UI, and the local sync bridge. The MCP and
+A2A surfaces exist and are scoped, but they accept work rather than execute it: no agent runtime, no
+queue, no polling. Each remaining piece waits for its own approved phase in
+`docs/EXECUTION-PLAN.md`. Worker deployment is implemented as a pipeline but has not been executed:
+it waits for owner credentials and an approved dispatch (`docs/HOSTING.md`). The migrations are
+written and tested but have not been applied to Supabase (`docs/DATA-MODEL.md`).
 
 ## Cost
 

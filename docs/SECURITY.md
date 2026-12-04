@@ -4,9 +4,13 @@
 
 - Private operator surfaces use Cloudflare Access.
 - Backend service-to-service calls use scoped tokens or signed requests.
-- Every tool call records actor, scope, project context, correlation ID, and audit event.
+- The API verifies compact JWTs itself (`@raidan/auth`): fixed algorithm allowlist (`HS256`/`RS256`/`ES256`), exact issuer match, audience match, mandatory `exp` with 60-second skew, mandatory `sub`, and a `jti` replay guard. A claim is never read before the signature verifies.
+- Scopes are checked per request and per MCP tool call; `*` and `prefix:*` are the only wildcards. A write tool needs `mcp:read` and `mcp:write`.
+- Every tool call records actor, scope, project context, correlation ID, and audit event. The `authorization` header is never recorded.
 - Default-deny for destructive actions, deployments, billing changes, credential rotation, and production runs.
 - MCP tools are read-only by default; write tools require explicit scope.
+- The rate limiter is per isolate, not global, until a reviewed Cloudflare binding is approved. It is a partial control and is documented as such in `docs/API.md`.
+- Without `AUTH_SECRET` or a valid `AUTH_JWKS`, protected routes answer `503 AUTH_NOT_CONFIGURED` instead of serving unauthenticated.
 
 ## Secrets
 

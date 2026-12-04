@@ -33,10 +33,13 @@
 | Zilliz | ZILLIZ_CLOUD_URI, ZILLIZ_CLOUD_TOKEN, ZILLIZ_COLLECTION_PREFIX | adapter عند تفعيله |
 | Neo4j | NEO4J_URI, NEO4J_USERNAME, NEO4J_PASSWORD, NEO4J_DATABASE | adapter عند تفعيله |
 | R2 | R2_ACCOUNT_ID, R2_ENDPOINT, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_PRIVATE, R2_BUCKET_PUBLIC, R2_BUCKET_BACKUPS | API/Worker server-side |
-| Auth | AUTH_SECRET, SESSION_SECRET, ENCRYPTION_KEY | server-side |
+| Auth | AUTH_ISSUER, AUTH_AUDIENCE, AUTH_JWKS, AUTH_SECRET, SESSION_SECRET, ENCRYPTION_KEY | server-side |
+| API limits | RATE_LIMIT_PER_MINUTE, QUOTA_USAGE_PERCENT | `apps/api/wrangler.toml` لكل بيئة |
 | MCP/A2A | MCP_SHARED_SECRET, A2A_SIGNING_SECRET | gateways only |
 | Deployment automation | CLOUDFLARE_API_TOKEN, RAILWAY_TOKEN, GITHUB_TOKEN | Codex Cloud deploy environment only, least privilege |
 | Workspace connectors | LINEAR_API_KEY, NOTION_API_TOKEN | optional backend adapters only |
+
+`AUTH_ISSUER` و`AUTH_AUDIENCE` معرّفان عامّان يُكتبان في `apps/api/wrangler.toml`. `AUTH_SECRET` سرّ Worker يُضاف بأمر `wrangler secret put` أو من بيئة النشر المحمية، ولا يُكتب في أي ملف متعقّب؛ بوابة `check:worker-vars` ترفض وجوده في `[vars]`. `RATE_LIMIT_PER_MINUTE` و`QUOTA_USAGE_PERCENT` قيم تشغيلية معلنة لكل بيئة، ويُرفض صفر أو نسبة فوق 100.
 
 ## مزودات الذكاء الاصطناعي
 
