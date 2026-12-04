@@ -14,7 +14,7 @@
 | Supabase Free existing project | PostgreSQL, Auth/RLS, workflow and asset metadata | 500 MB DB, 1 GB file storage, 5 GB egress, 50,000 MAU; free projects pause after one week inactivity. | Reuse existing project; no upgrade |
 | Zilliz Free | Vector search | One Free cluster per organization without payment method; 5 GB and 2.5M vCUs/month. | Optional; only if free cluster exists/available |
 | Neo4j AuraDB Free | Character/scene/shot graph | 1 GB storage, 200,000 nodes, 400,000 relationships. | Optional; only if free instance exists/available |
-| Vercel Hobby | No Raidan Studio commercial hosting | Hobby is restricted to personal or non-commercial use. | Excluded from product hosting |
+| Vercel Hobby | No Raidan Studio commercial hosting | Hobby is restricted to personal or non-commercial use; current Hobby terms also permit use of submitted content for AI/model training and sharing for product improvement. | Excluded from product hosting |
 
 ## Explicitly prohibited in the current phase
 
