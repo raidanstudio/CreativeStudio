@@ -2,7 +2,7 @@
 
 ## القاعدة
 
-- `.env.example` يوثق أسماء المتغيرات ويحتوي معرفات عامة تم التحقق منها فقط.
+- `.env.example` هو الفهرس الموحد لأسماء المتغيرات، ويضم Core وProviders وWindows DCC.
 - انسخه إلى `.env` محلياً؛ لا ترفعه إلى Git.
 - ضع القيم الإنتاجية في Railway Variables أو Cloudflare Worker Secrets/Bindings أو Vercel Environment Variables حسب مكان التنفيذ.
 - لا تنسخ الأسرار إلى Notion أو Linear أو GitHub.
@@ -29,16 +29,16 @@
 | CLOUDFLARE_API_TOKEN | Cloudflare automation | نعم | least-privilege token |
 | LINEAR_API_KEY / NOTION_API_TOKEN | runtime API adapters | نعم | provider consoles |
 | GITHUB_TOKEN / RAILWAY_TOKEN / VERCEL_TOKEN | automation/deploy | نعم | provider consoles |
-| provider API keys | cloud inference/creative generation | نعم | each provider |
+| Provider API keys | cloud inference/creative generation | نعم | each provider |
 
 ## ملفات وبيئات التشغيل
 
-الملف الموحد `.env.example` يحتوي مجموعات Core, Providers, Windows DCC. في النشر لا تنسخ كل المفاتيح لكل خدمة؛ امنح كل runtime أقل مجموعة لازمة.
+يوجد ملف مثال موحد `.env.example`؛ لا تنسخ كل المتغيرات إلى كل خدمة. امنح كل runtime أقل مجموعة لازمة:
 
-- Local Windows: user-only .env under `D:\CreativeStudio`.
+- Local Windows: user-only `.env` تحت `D:\CreativeStudio`.
 - Railway: service-scoped variables.
-- Cloudflare: Worker bindings for R2/KV/service bindings; secrets for tokens.
-- Vercel: project/environment-scoped variables only after a project is selected.
+- Cloudflare: Worker bindings لـ R2/KV/service bindings؛ secrets للتوكنات.
+- Vercel: project/environment-scoped variables فقط بعد اختيار مشروع.
 
 ## قواعد الأسرار
 
@@ -46,9 +46,11 @@
 - فضّل tokens محدودة الصلاحيات على account-wide tokens.
 - افصل dev/staging/production.
 - دوّر credentials بعد أي كشف أو تغيير صلاحيات.
-- لا تضع production secrets في preview environments إلا عند الضرورة.
+- لا تضع production secrets في preview environments إلا للضرورة.
 - لا تفترض أن ChatGPT connector credentials قابلة للاستخدام من backend.
 
 ## متغيرات غير مهيأة
 
-Zilliz وNeo4j endpoints/tokens تُؤخذ من الكونسول؛ لم يتم تخمينها. Redis يبقى غير مفعّل حتى تثبت حاجة runtime. مفاتيح المزودات الاختيارية تظل غير مهيأة حتى اختيار الخدمة والموافقة على التكلفة.
+تم ملء معرف مشروع Supabase، Cloudflare account/zone IDs، R2 endpoint وأسماء البكتات من الجرد الفعلي. بقيت مفاتيح Supabase، Zilliz، Neo4j، R2، Cloudflare API، ومفاتيح المزودات كـ placeholders لأن القيم السرية لم تُقرأ أو لم تكن متاحة بأمان عبر الموصلات. لا تُخمّنها.
+
+Redis يبقى غير مفعّل حتى تثبت حاجة runtime. مفاتيح المزودات الاختيارية تظل غير مهيأة حتى اختيار الخدمة والموافقة على التكلفة.

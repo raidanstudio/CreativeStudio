@@ -1,8 +1,0 @@
-name = "links-directory"
-main = "src/index.js"
-compatibility_date = "2026-12-04"
-workers_dev = false
-preview_urls = false
-
-# Custom domains are attached through Cloudflare Worker Domains.
-# Keep workers.dev disabled; links/docs are protected by Cloudflare Access.

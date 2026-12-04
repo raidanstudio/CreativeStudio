@@ -11,13 +11,13 @@
 | `voice.raidanstudio.com` | تطبيق الصوت | CNAME إلى Vercel DNS | DNS موجود؛ لا يوجد Vercel project/deployment |
 | `api.raidanstudio.com` | API/Gateway | Railway verification TXT فقط | لا توجد خدمة أو CNAME |
 
-## النطاقات التنظيمية الجديدة
+## النطاقات التنظيمية المنشأة
 
-| Hostname | الوظيفة | الوجهة | الوصول |
+| Hostname | الوظيفة | الوجهة | الحالة |
 |---|---|---|---|
-| `links.raidanstudio.com` | دليل الخدمات والروابط | Worker `links-directory` | Cloudflare Access |
-| `docs.raidanstudio.com` | اختصار وثائق Codex | Worker redirect إلى GitHub الخاص | Cloudflare Access |
-| `assets.raidanstudio.com` | اسم موحد للأصول العامة | R2 `raidanstudio-production` | public assets فقط |
+| `links.raidanstudio.com` | دليل الخدمات والروابط | Worker `links-directory` | منشور؛ محمي بـ Access |
+| `docs.raidanstudio.com` | بوابة وثائق Codex | Worker redirect إلى GitHub الخاص | منشور؛ محمي بـ Access |
+| `assets.raidanstudio.com` | اسم موحد للأصول العامة | R2 `raidanstudio-production` | domain attached؛ SSL/ownership pending في آخر فحص |
 
 ## نطاقات محجوزة للتنفيذ
 
