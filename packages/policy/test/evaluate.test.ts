@@ -9,6 +9,7 @@ const compliant = (overrides: Partial<PlanDescriptor> = {}): PlanDescriptor => (
   trialCreditDependent: false,
   paymentMethodRequired: false,
   overageBillable: false,
+  meteredBilling: false,
   ...overrides
 });
 
@@ -36,6 +37,23 @@ describe("evaluatePlan", () => {
     expect(decision.reasons).toEqual(["MISSING_OFFER_IDENTITY"]);
   });
 
+  it("blocks an empty provider with MISSING_OFFER_IDENTITY", () => {
+    const decision = evaluatePlan(compliant({ provider: "   " }));
+
+    expect(decision.allowed).toBe(false);
+    expect(decision.reasons).toEqual(["MISSING_OFFER_IDENTITY"]);
+  });
+
+  it("blocks a non-string provider without throwing", () => {
+    const decision = evaluatePlan({
+      ...compliant(),
+      provider: 42 as unknown as string
+    });
+
+    expect(decision.allowed).toBe(false);
+    expect(decision.reasons).toContain("MISSING_OFFER_IDENTITY");
+  });
+
   it("blocks an offer that is not recurring free with NOT_RECURRING_FREE", () => {
     const decision = evaluatePlan(compliant({ recurringFree: false }));
 
@@ -55,6 +73,14 @@ describe("evaluatePlan", () => {
 
     expect(decision.allowed).toBe(false);
     expect(decision.reasons).toEqual(["BILLABLE_OVERAGE"]);
+  });
+
+  it("blocks metered per-request billing, which has no monthly price", () => {
+    const decision = evaluatePlan(compliant({ meteredBilling: true }));
+
+    expect(decision.allowed).toBe(false);
+    expect(decision.code).toBe("BLOCKED_BY_ZERO_COST_POLICY");
+    expect(decision.reasons).toEqual(["METERED_BILLING"]);
   });
 
   it("blocks at or above 85 percent usage", () => {
@@ -94,7 +120,8 @@ describe("evaluatePlan", () => {
         monthlyCostUsd: 20,
         recurringFree: false,
         trialCreditDependent: true,
-        overageBillable: true
+        overageBillable: true,
+        meteredBilling: true
       })
     );
 
@@ -103,7 +130,56 @@ describe("evaluatePlan", () => {
       "PAID_PLAN",
       "NOT_RECURRING_FREE",
       "TRIAL_CREDIT_DEPENDENCY",
-      "BILLABLE_OVERAGE"
+      "BILLABLE_OVERAGE",
+      "METERED_BILLING"
     ]);
+  });
+
+  it("denies a descriptor that never states it is overage-safe", () => {
+    const { overageBillable: _overage, ...incomplete } = compliant();
+
+    const decision = evaluatePlan(incomplete);
+
+    expect(decision.allowed).toBe(false);
+    expect(decision.reasons).toContain("BILLABLE_OVERAGE");
+  });
+
+  it("denies a descriptor that never states it is free of credits or metering", () => {
+    const { trialCreditDependent: _trial, meteredBilling: _metered, ...incomplete } = compliant();
+
+    const decision = evaluatePlan(incomplete);
+
+    expect(decision.allowed).toBe(false);
+    expect(decision.reasons).toContain("TRIAL_CREDIT_DEPENDENCY");
+    expect(decision.reasons).toContain("METERED_BILLING");
+  });
+
+  it("denies a descriptor that never states it is recurring free", () => {
+    const { recurringFree: _recurring, ...incomplete } = compliant();
+
+    const decision = evaluatePlan(incomplete);
+
+    expect(decision.allowed).toBe(false);
+    expect(decision.reasons).toContain("NOT_RECURRING_FREE");
+  });
+
+  it("returns a blocked decision, not a crash, for an empty descriptor", () => {
+    const decision = evaluatePlan({});
+
+    expect(decision.allowed).toBe(false);
+    expect(decision.code).toBe("BLOCKED_BY_ZERO_COST_POLICY");
+    expect(decision.reasons).toContain("PAID_PLAN");
+    expect(decision.reasons).toContain("MISSING_OFFER_IDENTITY");
+    expect(decision.reasons).toContain("NOT_RECURRING_FREE");
+  });
+
+  it("ignores a non-numeric usage measurement instead of evaluating it", () => {
+    const decision = evaluatePlan({
+      ...compliant(),
+      usagePercent: Number.NaN
+    });
+
+    expect(decision.allowed).toBe(true);
+    expect(decision.reasons).toEqual([]);
   });
 });

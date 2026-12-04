@@ -14,6 +14,7 @@ const compliant = (overrides: Partial<PlanDescriptor> = {}): PlanDescriptor => (
   trialCreditDependent: false,
   paymentMethodRequired: false,
   overageBillable: false,
+  meteredBilling: false,
   ...overrides
 });
 
@@ -69,5 +70,16 @@ describe("assertZeroCost", () => {
 
     expect(decision.allowed).toBe(true);
     expect(decision.code).toBe("ALLOWED");
+  });
+
+  it("throws ZeroCostPolicyError, not a TypeError, for an incomplete descriptor", () => {
+    let caught: unknown;
+    try {
+      assertZeroCost({} as PlanDescriptor);
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBeInstanceOf(ZeroCostPolicyError);
   });
 });

@@ -17,6 +17,8 @@ export type PlanDescriptor = {
   paymentMethodRequired: boolean;
   /** True when usage past the allowance can be billed automatically. */
   overageBillable: boolean;
+  /** True when the provider bills per request, token, or compute unit instead of a monthly price. */
+  meteredBilling: boolean;
   /** Current usage as a percentage of the published allowance, when known. */
   usagePercent?: number;
 };
@@ -27,6 +29,7 @@ export type ReasonCode =
   | "NOT_RECURRING_FREE"
   | "TRIAL_CREDIT_DEPENDENCY"
   | "BILLABLE_OVERAGE"
+  | "METERED_BILLING"
   | "QUOTA_STOP_THRESHOLD"
   | "QUOTA_WARNING_THRESHOLD"
   | "PAYMENT_METHOD_ON_FILE";
