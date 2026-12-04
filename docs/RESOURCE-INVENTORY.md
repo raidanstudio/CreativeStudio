@@ -52,7 +52,7 @@ Vercel Drives يمكن أن توفر 15 GB lifetime included و30 GB/month reads
 
 ## Railway
 
-المشاريع التي ظهرت في الفحص السابق: `router`, `Blender`, `RaidanStudio-API-Gateway`. لا توجد services مرتبطة بها وقت الفحص السابق. أعد الفحص قبل إنشاء خدمة؛ لا تفترض وجود OmniRoute أو Redis.
+المشاريع التي ظهرت في الفحص السابق: `router`, `Blender`, `RaidanStudio-API-Gateway`. لا توجد services مرتبطة بها وقت الفحص السابق. خطة Railway Free الحالية تسمح بمشروع واحد وبحد أقصى 3 خدمات؛ لذلك لا تفترض أن المشاريع الثلاثة كلها قابلة للاستخدام على Free. أعد فحص الخطة والاستخدام، ولا تحذف أو تدمج أو تنقل أي مشروع. اختر مشروعاً واحداً فقط بعد مراجعة المستخدم، أو استخدم Cloudflare Workers للمهام التي تلائمها.
 
 ## Supabase
 
