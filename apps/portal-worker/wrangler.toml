@@ -1,0 +1,13 @@
+name = "creative-studio-portal"
+main = "src/index.js"
+compatibility_date = "2026-12-04"
+workers_dev = false
+preview_urls = false
+
+[[r2_buckets]]
+binding = "ASSETS"
+bucket_name = "studio"
+
+[vars]
+SUPABASE_FUNCTION_URL = "https://ljzpdhwmpvuipjiupckj.supabase.co/functions/v1/studio-api"
+SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Ii_0A0RMQ85KYGkbGBHOvg_4WefBeAP"
