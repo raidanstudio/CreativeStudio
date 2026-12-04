@@ -138,7 +138,18 @@ Deno.serve(async (request) => {
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const secretKey = Deno.env.get("SUPABASE_SECRET_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const namedSecretKeys = Deno.env.get("SUPABASE_SECRET_KEYS");
+  let secretKey = Deno.env.get("SUPABASE_SECRET_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!secretKey && namedSecretKeys) {
+    try {
+      const parsed = JSON.parse(namedSecretKeys);
+      const values = parsed && typeof parsed === "object" ? Object.values(parsed) : [];
+      secretKey = values.find((value) => typeof value === "string" && value.startsWith("sb_secret_"))
+        || values.map((value) => value && typeof value === "object" ? value.key : null).find((value) => typeof value === "string" && value.startsWith("sb_secret_"));
+    } catch {
+      secretKey = null;
+    }
+  }
   if (!supabaseUrl || !secretKey) {
     return response({ error: "backend_not_configured", missing: [
       ...(!supabaseUrl ? ["SUPABASE_URL"] : []),
