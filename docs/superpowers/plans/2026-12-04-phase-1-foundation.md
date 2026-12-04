@@ -1,5 +1,16 @@
 # Phase 1 — Cloud Engineering Foundation Implementation Plan
 
+> **Status (2026-12-04): implemented on branch `phase-1-foundation`, then hardened after an
+> independent review.** Deltas from the text below, all covered by tests:
+> `meteredBilling` was added to block per-token/per-request pricing (paid AI APIs);
+> `evaluatePlan` denies by default when a field is absent (it accepts `Partial<PlanDescriptor>`);
+> the runtime guard rejects an unset `BILLING_POLICY` and all four `ALLOW_*` flags;
+> the API rejects unknown fields, non-JSON bodies, oversized bodies, and wrong methods;
+> Node is pinned to `^22.12.0 || ^24.0.0 || >=26.0.0` (`.nvmrc` = 22);
+> `wrangler` is a devDependency so `npm run dev -w @raidan/api` works;
+> the secret scanner now covers `docs/`, connection strings, generic `*_KEY`, and has a self-test.
+> `docs/DEVELOPMENT.md` is the operator-facing description.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Make the repository buildable and testable with an executable zero-cost policy gate, so no later phase can deploy a paid plan, trial-credit dependency, or billable overage without failing a test.
