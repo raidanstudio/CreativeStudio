@@ -4,6 +4,8 @@
 
 Read README.md and these documents before planning or changing the platform:
 - docs/ARCHITECTURE.md
+- docs/FREE-TIER-DEPLOYMENT.md
+- docs/LOCAL-SYNC.md
 - docs/RESOURCE-INVENTORY.md
 - docs/SUBDOMAINS.md
 - docs/DATA-PLATFORM.md
