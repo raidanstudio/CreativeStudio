@@ -6,8 +6,15 @@ const profiles = {
   data: ["SUPABASE_URL", "ZILLIZ_CLOUD_URI", "ZILLIZ_CLOUD_TOKEN", "NEO4J_URI", "NEO4J_USERNAME", "NEO4J_PASSWORD", "R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"]
 };
 
-const profile = process.argv.find((arg) => arg.startsWith("--profile="))?.split("=")[1] ?? "local";
-const file = process.argv.find((arg) => arg.startsWith("--file="))?.split("=")[1] ?? ".env";
+const args = process.argv.slice(2);
+const readOption = (name, fallback) => {
+  const inline = args.find((arg) => arg.startsWith(`--${name}=`));
+  if (inline) return inline.slice(name.length + 3);
+  const index = args.indexOf(`--${name}`);
+  return index >= 0 && args[index + 1] && !args[index + 1].startsWith("--") ? args[index + 1] : fallback;
+};
+const profile = readOption("profile", "local");
+const file = readOption("file", ".env");
 
 if (!profiles[profile]) {
   console.error(`Unknown profile: ${profile}. Choose: ${Object.keys(profiles).join(", ")}`);
