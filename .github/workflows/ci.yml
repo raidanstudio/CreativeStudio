@@ -27,6 +27,29 @@ jobs:
           BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
           git fetch --no-tags --depth=1 origin "refs/heads/${BRANCH}"
           git checkout FETCH_HEAD
+      - name: Package files created or changed in this conversation
+        run: |
+          set -euo pipefail
+          zip -q -r CreativeStudio-Conversation-Files.zip \
+            .github/workflows/ci.yml \
+            README.md \
+            apps/portal-worker/src/index.js \
+            apps/portal-worker/wrangler.toml \
+            docs/IMPLEMENTATION-STATUS.md \
+            package.json \
+            supabase/config.toml \
+            supabase/functions/studio-api/index.ts \
+            supabase/migrations/20261202031421_studio_core_schema.sql \
+            supabase/migrations/20261204000100_creative_studio_portal.sql \
+            tests/worker.test.mjs
+      - name: Upload conversation files ZIP
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: CreativeStudio-Conversation-Files
+          path: CreativeStudio-Conversation-Files.zip
+          if-no-files-found: error
+          retention-days: 7
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
