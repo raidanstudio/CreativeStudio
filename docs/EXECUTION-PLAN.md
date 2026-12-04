@@ -1,77 +1,86 @@
-# خطة التنفيذ المرحلية وبوابات الجودة
+# خطة التنفيذ المرحلية — Cloud-first / Free-only
 
-لا تبدأ مرحلة لاحقة تلقائياً؛ لكل مرحلة مخرجات واختبارات واعتماد.
+لا تبدأ مرحلة لاحقة تلقائياً. جميع الأعمال الهندسية في Codex Cloud، وجميع تغييرات النشر تتطلب موافقة المستخدم.
 
-## Phase 0 — Baseline & preservation
+## Phase 0 — Cloud discovery & preservation
 
-- جرد Cloudflare/Vercel/Railway/Supabase/Linear/GitHub.
-- سجل النطاقات والموارد والتكلفة.
-- ملفات Codex وenvironment templates.
-- خطة backup/restore قبل أي migration.
+- تدقيق GitHub وCodex Cloud environment.
+- إعادة جرد Cloudflare/Railway/Vercel/Supabase/Zilliz/Neo4j/R2 والخطط والحصص.
+- توثيق resources الحالية وbilling behavior.
+- لا إنشاء ولا تعديل ولا حذف ولا نشر.
 
-**قبول:** كل resource له owner/use/status/cost؛ لا أسرار في Git؛ لا حذف ولا تعديل DNS البريد.
+**قبول:** جدول موثق لكل مورد، free eligibility، payment method requirement، quota، overage behavior، وأثر أي تغيير. لا توجد خطوة تتطلب دفعاً.
 
-## Phase 1 — Domain & security foundation
+## Phase 1 — Cloud engineering foundation
 
-- نطاقات links/docs/assets.
-- Cloudflare Access لروابط الإدارة.
-- R2 custom domain للأصول العامة فقط.
-- سياسة TLS/CORS/Access موثقة.
+- تجهيز هيكل repository، CI checks المجانية ضمن الحصص، lint/typecheck/tests.
+- تعريف environments منفصلة: development/test/production.
+- إعداد أسرار Codex Cloud والمنصات بشكل منفصل وبأقل صلاحيات.
+- إعداد free-only policy gate في التطبيق وscripts.
 
-**قبول:** DNS/TLS active، Access يمنع غير المصرح، health checks ناجحة، لا public custom domain على buckets الخاصة.
+**قبول:** Codex Cloud يبني ويختبر المستودع؛ لا أسرار في Git؛ policy test يمنع paid plan/overage/paid API.
 
-## Phase 2 — Data plane
+## Phase 2 — Free hosting foundation
 
-- Supabase schema + migrations + RLS.
-- Zilliz collections وembedding contract.
-- Neo4j graph schema and constraints.
-- R2 key convention وbackup/restore drill.
-- Outbox/idempotency لفهرسة graph/vector.
+- Cloudflare Free: DNS/Access/static UI/Workers صغيرة ضمن الحدود.
+- Railway Free: API runtime صغير عند الطلب فقط إذا كانت الخطة الفعلية Free والرصيد الشهري يكفي؛ الخدمة تنام عند الخمول.
+- استبعاد Vercel Hobby من استضافة المنتج التجاري.
+- لا Workers Paid أو Railway Hobby/Pro أو add-ons.
 
-**قبول:** اختبارات RLS والعزل، vector recall evaluation، graph traversal/continuity، restore drill، وعدم تكرار مصدر الحقيقة.
+**قبول:** deployment health checks ناجحة، Access خاص، استهلاك دون 70% من الحصص، لا دفع ولا trial credits، وتوثيق cold start/availability.
 
-## Phase 3 — Agent runtime & provider registry
+## Phase 3 — Data plane (existing free resources first)
 
-- API runtime على Railway.
-- قرار موثق LiteLLM مقابل OmniRoute.
-- Provider adapters للنص والصورة والصوت والفيديو.
-- MCP/A2A authentication/scopes/audit.
-- Queue/cache فقط إذا أثبت القياس الحاجة.
+- إعادة استخدام Supabase Free الحالي بعد schema audit.
+- تفعيل Zilliz Free وNeo4j AuraDB Free فقط إن كان المورد المجاني متاحاً ومناسباً.
+- R2 الحالي للملفات وفق الحصص المجانية.
+- لا Redis ولا قواعد إضافية إلا بعد إثبات ضرورة مجانية.
 
-**قبول:** health لكل adapter، timeout/retry/circuit breaker، usage/cost ledger، منع تجاوز الصلاحيات، موافقة بشرية للعمليات المكلفة.
+**قبول:** migrations versioned، RLS، tests، quotas monitor، backup/restore غير مدفوع، ولا حذف أو ترحيل بيانات موجودة.
 
-## Phase 4 — Creative workflow
+## Phase 4 — API, agents, MCP & A2A
 
-- State machine: Writing → Visual Development → Production → Review → Final.
-- Character/location/style reference catalog.
-- Shot-level provider routing.
-- Asset versioning and provenance.
-- Review/approval UI.
+- API صغير request-driven.
+- agent registry وtask routing مع capabilities.
+- MCP/A2A auth scopes/audit.
+- استخدام Cloudflare Workers أو Railway Free حسب ملاءمة الحمل.
+- لا always-on polling ولا WebSockets دائمة على Railway Free.
+- لا نموذج أو API مدفوع.
 
-**قبول:** لا Production قبل موافقة Writing وVisual Development؛ لكل shot prompt/reference/provider/model/output/approval؛ فحص هوية الشخصية والأسلوب والملابس والموقع؛ لا batch تلقائي.
+**قبول:** health/readiness، auth tests، rate limits، retries، quotas، free-only policy tests.
 
-## Phase 5 — Local DCC bridge
+## Phase 5 — Creative workflow
 
-- Windows agent bridge.
-- Detection للتطبيقات والإصدارات.
-- MCP adapters لـ Blender/DaVinci/Adobe/Moho/OpenToonz/FL Studio حسب التوفر.
-- Safe file handoff تحت `D:\CreativeStudio`.
+- Writing → Visual Development → Production → Review → Final.
+- كتالوج الشخصيات والمواقع والمراجع وإصدارات الأصول.
+- shot-level prompts and provider routing.
+- إنتاج يدوي فقط وبعد موافقات الكتابة والتطوير البصري.
+- مزودات AI لا تعمل إلا على حصة مجانية مستمرة مثبتة.
 
-**قبول:** لكل أداة health/version check؛ لا تنفيذ أو تثبيت أو تعديل ملفات دون مهمة صريحة؛ لا نماذج محلية.
+**قبول:** لا Production دون الاعتمادين؛ كل shot له lineage/version/approval؛ لا batch تلقائي ولا paid API.
 
-## Phase 6 — Quality, release & operations
+## Phase 6 — Windows sync bridge and DCC adapters
 
-- automated tests + creative QA scorecards.
-- observability and alerting.
-- release checklist and rollback.
-- backup restore exercises.
-- cost dashboard and provider health.
+- بناء local sync bridge منفصل عن cloud backend.
+- D:\CreativeStudio مساحة incoming/outgoing/references/working فقط.
+- outbound HTTPS sync، device approval، signed URLs، checksums، resumable transfer.
+- MCP adapters لبرامج Blender/DaVinci/Adobe/Moho/OpenToonz/FL Studio بعد اكتشاف النسخ والتأكد من توفرها.
+- لا tunnel ولا inbound port افتراضياً.
 
-**قبول:** لا release دون موافقات بشرية؛ rollback موثق؛ cost per accepted output معروف؛ كل مهمة مرتبطة بـ Linear issue وGit commit وasset provenance.
+**قبول:** لا مزامنة حذف، لا overwrite صامت، conflict copies، device revocation، no secrets in sync folder.
 
-## بوابة الجودة العامة
+## Phase 7 — Quality & release
 
-```mermaid
+- automated tests وcreative QA scorecards.
+- cost/quota dashboard وalerts.
+- security checks وbackup restore.
+- release checklist وrollback.
+
+**قبول:** كل release $0، ضمن حدود Free، موافقة بشرية، ولا تشغيل إنتاج تلقائي.
+
+## بوابة الإنتاج
+
+~~~mermaid
 flowchart LR
   W["Writing"] --> WR{"Writing approved?"}
   WR -->|No| W
@@ -82,16 +91,4 @@ flowchart LR
   P --> Q["Review / QC"]
   Q -->|Rework| P
   Q -->|Accepted| F["Final"]
-```
-
-### فحوص كل مرحلة
-
-- Writing: النص المعتمد، الحوار، اللهجة، pacing، intent، continuity.
-- Visual Development: character/location/style sheets، color key، blocking، camera language، identity/wardrobe/scale consistency.
-- Production: provider capability، prompt/reference/model version، cost، manual run confirmation.
-- Review: acting/motion، continuity، camera، audio sync، color، codecs، frame rate، rights/licensing.
-- Final: human acceptance، checksum، deliverables، source project، provenance.
-
-## إدارة التنفيذ
-
-Linear هو سجل المهام والاعتماديات؛ GitHub للكود؛ Notion لإجراءات التشغيل. Codex ينفذ task-by-task ولا يغيّر الأولويات أو يغلق milestones من تلقاء نفسه.
+~~~
