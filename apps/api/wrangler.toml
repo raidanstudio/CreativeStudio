@@ -26,6 +26,8 @@ workers_dev = true
 
 [env.development.vars]
 BILLING_POLICY = "free_only"
+# Reported by /healthz so a health check can prove which deployment answered.
+DEPLOYMENT_ENV = "development"
 
 [env.production]
 name = "raidanstudio-api"
@@ -35,6 +37,9 @@ workers_dev = false
 
 [env.production.vars]
 BILLING_POLICY = "free_only"
+# Reported by /healthz; the deploy workflow requires it to equal the dispatched
+# environment, so a check cannot be satisfied by another Worker that answers.
+DEPLOYMENT_ENV = "production"
 ALLOW_PAID_SERVICES = "false"
 ALLOW_USAGE_OVERAGE = "false"
 ALLOW_PAID_AI_APIS = "false"
