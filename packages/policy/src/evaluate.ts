@@ -1,7 +1,5 @@
+import { QUOTA_STOP_PERCENT, QUOTA_WARNING_PERCENT } from "./quota.ts";
 import type { Decision, PlanDescriptor, ReasonCode } from "./types.ts";
-
-export const QUOTA_WARNING_PERCENT = 70;
-export const QUOTA_STOP_PERCENT = 85;
 
 /** Reasons that inform the operator without contradicting the zero-cost rule. */
 const ADVISORY_REASONS: ReadonlySet<ReasonCode> = new Set<ReasonCode>([
