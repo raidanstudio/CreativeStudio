@@ -5,5 +5,10 @@ main = "src/index.ts"
 compatibility_date = "2026-12-04"
 workers_dev = false
 
+# Explicit, checked-in declaration of zero-cost operation. The worker refuses to
+# serve unless BILLING_POLICY is exactly "free_only".
+[vars]
+BILLING_POLICY = "free_only"
+
 # No bindings in Phase 1: no D1, no KV, no R2, no queues.
-# BILLING_POLICY / ALLOW_PAID_SERVICES are set per environment at deploy time.
+# The ALLOW_* flags are set per environment at deploy time and must stay false.
