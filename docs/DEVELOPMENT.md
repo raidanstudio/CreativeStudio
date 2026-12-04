@@ -1,7 +1,9 @@
-# Development workflow — Phase 1
+# Development workflow
 
 Phase 1 is the engineering foundation: the repository builds, tests run, and the zero-cost
-policy is executable code. No cloud resource is created and nothing is deployed in this phase.
+policy is executable code. Phase 2 adds the manual, gated deployment pipeline
+(`docs/HOSTING.md`); deploying still requires the owner's credentials and an explicit approval,
+and nothing is deployed by CI.
 
 ## Where to work
 
@@ -21,10 +23,20 @@ npm install            # install workspace dependencies
 npm run verify         # typecheck + lint + tests — the single CI gate
 npm run typecheck      # tsc --noEmit
 npm run lint           # oxlint --deny-warnings apps packages scripts
-npm test               # vitest run (policy, api, and the secret-scanner self-test)
+npm test               # vitest run — unit suite, no runtime spawned
+npm run test:e2e       # vitest with a real `wrangler dev` runtime (own config)
 npm run check:secrets  # fail on credential-shaped content in tracked files
-npm run dev -w @raidan/api   # local worker via wrangler (wrangler.toml sets BILLING_POLICY)
+npm run check:worker   # start the Worker twice: free_only must serve, paid must 503
+npm run preflight      # zero-cost pre-deploy report; exits 1 when blocked
+npm run health         # strict health check against a live URL
+npm run dev -w @raidan/api    # local worker via wrangler (wrangler.toml sets BILLING_POLICY)
+npm run deploy:dry-run -w @raidan/api   # bundle the production environment, deploy nothing
 ```
+
+`npm test` does not spawn a runtime: `scripts/test/worker-e2e.test.mjs` is excluded from the unit
+config and runs only through `npm run test:e2e`, which CI runs as its own job. Keeping it out of
+`verify` keeps the primary gate hermetic and fast; the real-runtime proof still gates every
+branch.
 
 `npm run check:env` runs `scripts/validate-env.mjs` against the process environment, so it needs
 populated variables. To check the template itself, run:
@@ -38,8 +50,14 @@ also has a self-test (`scripts/test/check-no-secrets.test.mjs`) that runs as par
 
 ## CI
 
-`.github/workflows/ci.yml` runs three jobs: `npm run verify`, the tracked-secret scan, and
-`wrangler deploy --dry-run` (bundle only, never a deploy).
+`.github/workflows/ci.yml` runs four jobs: `npm run verify`, the tracked-secret scan,
+`wrangler deploy --dry-run --env production` (bundle only, never a deploy), and `npm run test:e2e`
+(a real Worker that must serve health when free-only and refuse with 503 when paid).
+
+`.github/workflows/deploy.yml` is the only workflow that deploys, and only by
+`workflow_dispatch` behind a protected GitHub environment: preflight → dry-run → `wrangler deploy`
+→ live health check. `scripts/test/workflows.test.mjs` fails if a push or pull-request trigger,
+or a job-level cloud token, is ever added to it. The runbook is `docs/HOSTING.md`.
 
 The repository uses the **SHA-256 object format**, so those jobs do not use `actions/checkout`:
 it initialises a SHA-1 repository and fetches by raw commit SHA, which cannot address SHA-256
@@ -105,9 +123,10 @@ the rule name are printed — never the value.
 
 ## Not in this phase
 
-Supabase schema and migrations, Worker deployment, the Arabic control-center UI, MCP/A2A
-gateways, and the local sync bridge. Each waits for its own approved phase in
-`docs/EXECUTION-PLAN.md`.
+Supabase schema and migrations, the Arabic control-center UI, MCP/A2A gateways, and the local
+sync bridge. Each waits for its own approved phase in `docs/EXECUTION-PLAN.md`. Worker deployment
+is implemented as a pipeline but has not been executed: it waits for owner credentials and an
+approved dispatch (`docs/HOSTING.md`).
 
 ## Cost
 

@@ -31,6 +31,8 @@
 
 **قبول:** deployment health checks ناجحة، Access خاص، استهلاك دون 70% من الحصص، لا دفع ولا trial credits، وتوثيق cold start/availability.
 
+- **حالة (2026-12-04):** خط النشر جاهز ومُثبت محلياً، **ولم يُنفَّذ أي نشر**. المُنجَز: بوابة preflight تنفّذية تطبع الحقول السبعة الإلزامية وترفض أي flag مدفوع أو حصة ≥ 85% أو مضيف خارج القائمة؛ فاحص صحة صارم يرفض صفحة Access بصيغة HTML ويرفض `billingPolicy` غير `free_only`؛ اختبار runtime حقيقي عبر `wrangler dev` يثبت الخدمة مع `free_only` والرفض `503` مع `paid`؛ بيئتا `development`/`production` تُحزَمان بـ dry-run؛ وworkflow باسم `deploy` يعمل بـ `workflow_dispatch` فقط خلف بيئة محمية، بترتيب preflight ثم dry-run ثم النشر ثم health check. التفاصيل والإجراء التشغيلي في `docs/HOSTING.md`. **المتبقّي:** رمز Cloudflare بأقل صلاحيات وأسرار البيئة وموافقة النشر — غير موجودة محلياً.
+
 ## Phase 3 — Data plane (existing free resources first)
 
 - إعادة استخدام Supabase Free الحالي بعد schema audit.
