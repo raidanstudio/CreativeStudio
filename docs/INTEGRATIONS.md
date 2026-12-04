@@ -14,7 +14,7 @@
 | Cloudflare | DNS، Access، Workers، R2 | أساسي |
 | Railway | API/runtime والحاويات | أساسي للخلفية |
 | Supabase | Postgres/Auth/RLS | أساسي |
-| Vercel | Sandboxes/Drives وواجهة عند ملاءمة الخطة | مساند |
+| Vercel | لا استضافة تجارية على Hobby | مستبعد حالياً بسبب شرط personal/non-commercial |
 
 ### Notion
 
@@ -51,7 +51,17 @@
 
 ## Vercel Drives وBlob
 
-Vercel Drives متاحة على Hobby/Pro/Enterprise؛ الأسعار المنشورة تعرض 15 GB lifetime included و30 GB/month included reads/writes. لا يوجد Drive قائم حالياً لأن الحساب لا يحتوي مشاريع. يمكن استخدام Drive لاحقاً كمساحة عمل دائمة لـ Vercel Sandbox أو cache للوكلاء، وليس كمخزن الأصول الوحيد. R2 يبقى المصدر الأساسي للوسائط؛ Vercel Blob مناسب لملفات تطبيق صغيرة عند الحاجة.
+لا تستخدم Vercel Hobby لاستضافة Raidan Studio أو أي workload تجاري؛ شروط Vercel الحالية تقصر Hobby على الاستخدام الشخصي أو غير التجاري. لا تنشئ Projects أو Drives أو Blob ضمن سياسة $0 الحالية. لا تستخدم Pro لأنه مدفوع.
+
+## سياسة مجانية صارمة
+
+- الميزانية الإضافية الحالية صفر دولار.
+- Railway Free فقط؛ لا Hobby/Pro ولا overage.
+- Cloudflare Free وR2 ضمن الحصص المجانية فقط؛ لا تفعيل add-ons مدفوعة.
+- Supabase Free الحالي فقط؛ لا upgrade ولا projects إضافية.
+- Zilliz Free وNeo4j AuraDB Free فقط إذا كانا متاحين بالفعل ومناسبين للحصة.
+- Redis وNeon وMongoDB Atlas وMem0 وBrowserbase وFal وDeepInfra وأي AI APIs تبقى معطلة إذا كانت تتطلب دفعاً أو يمكن أن تنتج overage.
+- أي خدمة غير قادرة على ضمان $0 تصنف BLOCKED_BY_ZERO_COST_POLICY.
 
 ## الإنتاج الإبداعي
 
@@ -70,7 +80,7 @@ Vercel Drives متاحة على Hobby/Pro/Enterprise؛ الأسعار المنش
 | Moho/OpenToonz | 2D animation عند اعتماد pipeline |
 | FL Studio | music/audio design |
 
-لا تشغّل عدة مزودات لنفس المهمة إلا لاختبار A/B محدد. قارن consistency، style adherence، motion quality، identity preservation، latency، cost per accepted shot، licensing، failure rate.
+لا تشغّل عدة مزودات لنفس المهمة إلا لاختبار A/B محدد. قارن consistency، style adherence، motion quality، identity preservation، latency، cost per accepted shot، licensing، failure rate. لا تستدعِ API مدفوعاً في المرحلة الحالية؛ المزودات غير ذات الحصة المجانية المتكررة تبقى disabled.
 
 ## البحث والاختبارات
 
