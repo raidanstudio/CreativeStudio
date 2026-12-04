@@ -38,7 +38,9 @@ describe("preflight", () => {
   });
 
   it("blocks missing credentials", () => {
-    const { CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, ...rest } = base;
+    const rest = { ...base };
+    delete rest.CLOUDFLARE_API_TOKEN;
+    delete rest.CLOUDFLARE_ACCOUNT_ID;
     expect(evaluatePreflight(rest, options).blockers).toEqual(
       expect.arrayContaining(["MISSING_TOKEN", "MISSING_ACCOUNT_ID"])
     );
