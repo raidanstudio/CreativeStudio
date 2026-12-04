@@ -6,7 +6,7 @@
 
 - Repository: `raidanstudio/CreativeStudio`, private.
 - Branch: `main`.
-- كان يحتوي README أولياً فقط قبل هذا التحديث.
+- يحتوي الآن على تعليمات Codex Cloud والمعمارية السحابية والبرومبتات المرحلية. لا يعني ذلك أن التطبيق نفسه منشور.
 
 ## Cloudflare
 
@@ -76,3 +76,15 @@ Vercel Drives يمكن أن توفر 15 GB lifetime included و30 GB/month reads
 ## Preservation rule
 
 هذا الجرد ليس إذناً بالحذف. أبقِ R2 objects وDNS email records وWorker `site` وPages project وKV وSupabase project وتكاملات Vercel كما هي إلا بموافقة صريحة بعد بيان الأثر.
+
+
+## Cloud-first / free-only correction (2026-12-04)
+
+- Codex Cloud هو بيئة البناء والاختبار؛ GitHub هو مصدر الكود. لا يُشترط checkout محلي على Windows.
+- D:\CreativeStudio مساحة مزامنة للمواد الداخلة والخارجة والنسخ العاملة فقط، وليست repo أو backend.
+- Railway Free متاح وفق صفحة الأسعار برصيد استخدام شهري مجاني قدره 5 USD، بلا بطاقة ائتمان، مع نوم الخدمات عند الخمول؛ يجب إعادة التحقق من الخطة الفعلية والحدود قبل كل نشر. لا تستخدم Hobby/Pro.
+- Cloudflare Workers Free وR2 لديهما حصص مجانية، لكن R2 وما يتجاوز الحدود قد يدخل في فوترة usage-based؛ يجب البقاء دون الحد وعدم تفعيل add-ons مدفوعة.
+- Supabase Free وZilliz Free وNeo4j AuraDB Free تستخدم فقط ضمن حدودها الحالية ومن دون ترقية.
+- لا تُفعّل APIs لتوليد النص/الصورة/الصوت/الفيديو إذا كانت تتطلب دفعاً أو لا تضمن عدم وجود overage.
+- Vercel Hobby غير مناسب لاستضافة أعمال الشركة التجارية وفق شروطه الحالية.
+- هذا المستند لقطة جرد سابقة وليس live health check؛ أعد فحص الحسابات قبل provisioning.
