@@ -1,0 +1,9 @@
+# Raidan Studio API edge worker (Cloudflare Workers Free).
+# Deployment is gated by docs/EXECUTION-PLAN.md Phase 2 approval; nothing here deploys automatically.
+name = "raidanstudio-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-04"
+workers_dev = false
+
+# No bindings in Phase 1: no D1, no KV, no R2, no queues.
+# BILLING_POLICY / ALLOW_PAID_SERVICES are set per environment at deploy time.

@@ -1,0 +1,15 @@
+{
+  "name": "@raidan/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "node -e \"console.error('Deployment is gated by docs/EXECUTION-PLAN.md Phase 2 approval; set an explicit release task first.'); process.exit(1)\""
+  },
+  "dependencies": {
+    "@raidan/policy": "^0.1.0",
+    "hono": "^4.13.23"
+  }
+}
