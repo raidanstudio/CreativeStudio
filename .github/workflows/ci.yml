@@ -67,6 +67,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # The configuration that would ship, read from apps/api/wrangler.toml. Fails on a
+      # paid flag, a missing policy, or a deployment env that does not match the target.
+      - run: npm run check:worker-vars -- --env production
+      - run: npm run check:worker-vars -- --env development
       # Dry run only: proves the Worker and its workspace package bundle, deploys nothing.
       # It bundles the production environment so the configuration that ships is the one
       # CI proves.

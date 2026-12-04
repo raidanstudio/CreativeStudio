@@ -4,11 +4,78 @@ import { describe, expect, it } from "vitest";
 const deploy = readFileSync(".github/workflows/deploy.yml", "utf8");
 const ci = readFileSync(".github/workflows/ci.yml", "utf8");
 
+/**
+ * Returns the keys directly under `on:` — the list of triggers — or null when the
+ * block is written in a form this reads as unsafe (inline flow list, scalar).
+ * @param {string} source
+ * @returns {string[] | null}
+ */
+function triggerKeys(source) {
+  const lines = source.split(/\r?\n/);
+  const start = lines.findIndex((line) => line.startsWith("on:"));
+  if (start === -1) return null;
+  if (lines[start].slice("on:".length).trim() !== "") return null;
+
+  const keys = [];
+  for (let index = start + 1; index < lines.length; index += 1) {
+    const line = lines[index];
+    if (!line.startsWith(" ")) break;
+    const match = /^ {2}([A-Za-z_][\w-]*):/.exec(line);
+    if (match) keys.push(match[1]);
+  }
+  return keys;
+}
+
+/**
+ * The lines of one `- name: <name>` step, so an assertion cannot accidentally
+ * match a different step in the same file.
+ * @param {string} source
+ * @param {string} name
+ * @returns {string | null}
+ */
+function stepBody(source, name) {
+  const lines = source.split(/\r?\n/);
+  const start = lines.findIndex((line) => line.trim() === `- name: ${name}`);
+  if (start === -1) return null;
+
+  const body = [];
+  for (let index = start + 1; index < lines.length; index += 1) {
+    if (/^ {6}- /.test(lines[index])) break;
+    body.push(lines[index]);
+  }
+  return body.join("\n");
+}
+
 describe("deploy workflow", () => {
-  it("is manual only", () => {
-    expect(deploy).toMatch(/on:\s*\n\s+workflow_dispatch:/);
-    expect(deploy).not.toMatch(/^\s+push:/m);
-    expect(deploy).not.toMatch(/^\s+pull_request:/m);
+  it("is manual only, with workflow_dispatch as its single trigger", () => {
+    expect(triggerKeys(deploy)).toEqual(["workflow_dispatch"]);
+  });
+
+  it("rejects every automatic trigger spelling, not just push and pull_request", () => {
+    const base = deploy;
+    const inject = (trigger) =>
+      base.replace(/^on:\n {2}workflow_dispatch:/m, `on:\n  ${trigger}:\n  workflow_dispatch:`);
+
+    for (const trigger of [
+      "push",
+      "pull_request",
+      "pull_request_target",
+      "workflow_run",
+      "schedule",
+      "release",
+      "repository_dispatch",
+      "workflow_call"
+    ]) {
+      expect(triggerKeys(inject(trigger))).not.toEqual(["workflow_dispatch"]);
+    }
+
+    // Flow style and scalars are unreadable as an allowlist, so they are rejected.
+    expect(triggerKeys(base.replace(/^on:\n {2}workflow_dispatch:/m, "on: [push, workflow_dispatch]"))).toBeNull();
+    expect(triggerKeys(base.replace(/^on:\n {2}workflow_dispatch:/m, "on: push"))).toBeNull();
+  });
+
+  it("pins the deploy to main so approval cannot cover an unreviewed branch", () => {
+    expect(deploy).toMatch(/if:\s*github\.ref_name\s*==\s*'main'/);
   });
 
   it("declares a protected environment and no plaintext secrets", () => {
@@ -23,19 +90,39 @@ describe("deploy workflow", () => {
     expect(jobLevelEnv).not.toContain("secrets.CF_ACCESS_CLIENT_SECRET");
   });
 
-  it("runs the preflight before the deploy and the health check after", () => {
-    const preflight = deploy.indexOf("npm run preflight");
-    const deployStep = deploy.indexOf("wrangler deploy");
-    const health = deploy.indexOf("npm run health");
+  it("runs preflight, the artifact gate, the bundle, the deploy, then the health check", () => {
+    const order = [
+      "Preflight (zero-cost gate)",
+      "Worker artifact gate (configuration that ships)",
+      "Bundle the target environment (no deploy)",
+      "Deploy",
+      "Health check (live)"
+    ];
 
-    expect(preflight).toBeGreaterThan(-1);
-    expect(deployStep).toBeGreaterThan(preflight);
-    expect(health).toBeGreaterThan(deployStep);
+    const positions = order.map((name) => deploy.indexOf(`- name: ${name}`));
+    for (const position of positions) expect(position).toBeGreaterThan(-1);
+    expect(positions.toSorted((a, b) => a - b)).toEqual(positions);
   });
 
-  it("keeps CI's gates and runs the runtime proof", () => {
+  it("cannot pass while its Deploy step is missing or still a dry run", () => {
+    const step = stepBody(deploy, "Deploy");
+
+    expect(step).not.toBeNull();
+    expect(step).toMatch(/run:\s*npx wrangler deploy --env/);
+    expect(step).not.toContain("--dry-run");
+  });
+
+  it("checks the health of the environment it deployed, not just any 200", () => {
+    const step = stepBody(deploy, "Health check (live)");
+
+    expect(step).toContain("npm run health");
+    expect(step).toContain('--expect-environment "${{ inputs.environment }}"');
+  });
+
+  it("keeps CI's gates and runs the artifact gate and the runtime proof", () => {
     expect(ci).toContain("npm run verify");
     expect(ci).toContain("check-no-secrets.mjs");
+    expect(ci).toContain("check:worker-vars");
     expect(ci).toContain("worker-e2e");
     expect(ci).toContain("npm run test:e2e");
   });

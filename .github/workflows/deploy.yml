@@ -29,12 +29,17 @@ jobs:
   deploy:
     name: deploy (${{ inputs.environment }})
     runs-on: ubuntu-latest
+    # Deployable state lives on main. A dispatch from a feature branch is skipped
+    # before it can ask a reviewer for approval, so the approval never covers
+    # unreviewed code.
+    if: github.ref_name == 'main'
     environment: ${{ inputs.environment }}
     env:
       WRANGLER_SEND_METRICS: "false"
       APP_ENV: ${{ inputs.environment }}
       BILLING_POLICY: free_only
       PUBLIC_API_URL: ${{ vars.PUBLIC_API_URL }}
+      ALLOWED_API_HOSTS: ${{ vars.ALLOWED_API_HOSTS }}
     steps:
       # This repository uses the SHA-256 object format, so actions/checkout cannot
       # address its objects. Clone with the same format and fetch the ref by name.
@@ -67,9 +72,19 @@ jobs:
             echo "PUBLIC_API_URL variable is not set for this environment; see docs/HOSTING.md"
             exit 1
           fi
+          if [ -z "$ALLOWED_API_HOSTS" ]; then
+            echo "ALLOWED_API_HOSTS variable is not set for this environment; see docs/HOSTING.md"
+            exit 1
+          fi
           host="${PUBLIC_API_URL#*://}"
           host="${host%%/*}"
-          npm run preflight -- --target-host "$host" --allowed-hosts "$host" --projected-usage "${{ inputs.projected_usage_percent }}"
+          npm run preflight -- --target-host "$host" --allowed-hosts "$ALLOWED_API_HOSTS" --projected-usage "${{ inputs.projected_usage_percent }}"
+
+      # Reads the configuration that will actually ship. The preflight above sees the
+      # runner's environment; this sees apps/api/wrangler.toml, which is what wrangler
+      # deploys. A paid flag or a missing policy typed into the file stops here.
+      - name: Worker artifact gate (configuration that ships)
+        run: npm run check:worker-vars -- --env "${{ inputs.environment }}"
 
       - name: Bundle the target environment (no deploy)
         working-directory: apps/api
@@ -82,10 +97,13 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler deploy --env "${{ inputs.environment }}"
 
-      # A 200 is not proof: the check requires the exact zero-cost payload, JSON
-      # content type, and no-store caching. A misconfigured Worker fails its own deploy.
+      # A 200 is not proof: the check requires the exact zero-cost payload from this
+      # service *and this environment*, JSON content type, and no-store caching. It
+      # fails if the URL points at a different Worker, including another environment.
       - name: Health check (live)
         env:
           CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
-        run: npm run health -- --url "$PUBLIC_API_URL/healthz" --attempts 5
+        run: |
+          npm run health -- --url "$PUBLIC_API_URL/healthz" --attempts 5 \
+            --expect-environment "${{ inputs.environment }}"
