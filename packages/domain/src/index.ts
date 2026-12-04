@@ -1,5 +1,8 @@
 export const DOMAIN_VERSION = "0.1.0";
 
+export { createAuditRecord, redact } from "./audit.ts";
+export type { AuditInput, AuditOutcome, AuditRecord } from "./audit.ts";
+
 export {
   canTransition,
   isGated,
