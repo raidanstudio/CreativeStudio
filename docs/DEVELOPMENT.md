@@ -36,6 +36,17 @@ node scripts/validate-env.mjs --profile local-sync --file .env.example
 `npm run check:secrets -- --path <file>` scans one file instead of the tracked tree. The scanner
 also has a self-test (`scripts/test/check-no-secrets.test.mjs`) that runs as part of `npm test`.
 
+## CI
+
+`.github/workflows/ci.yml` runs three jobs: `npm run verify`, the tracked-secret scan, and
+`wrangler deploy --dry-run` (bundle only, never a deploy).
+
+The repository uses the **SHA-256 object format**, so those jobs do not use `actions/checkout`:
+it initialises a SHA-1 repository and fetches by raw commit SHA, which cannot address SHA-256
+objects, and fails with `couldn't find remote ref <sha>`. Each job instead runs
+`git init --object-format=sha256` and fetches `${GITHUB_REF}` by name. Keep that shape when
+editing the workflow, and check out by ref name in any new job.
+
 ## Layout
 
 ```

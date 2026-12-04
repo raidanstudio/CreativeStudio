@@ -17,7 +17,16 @@ jobs:
     name: verify (typecheck, lint, tests)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # This repository uses the SHA-256 object format. actions/checkout creates a
+      # SHA-1 repository and fetches by raw commit SHA, which cannot address SHA-256
+      # objects: it fails with "couldn't find remote ref <sha>". Cloning with
+      # --object-format=sha256 and fetching the event ref by name works.
+      - name: Checkout (SHA-256 repository, by ref name)
+        run: |
+          git init -q -b ci --object-format=sha256 .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}"
+          git fetch -q --no-tags --depth=1 origin "+${GITHUB_REF}:refs/remotes/ci/target"
+          git checkout -q --detach refs/remotes/ci/target
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
@@ -30,9 +39,12 @@ jobs:
     name: tracked secret scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      - name: Checkout (SHA-256 repository, by ref name)
+        run: |
+          git init -q -b ci --object-format=sha256 .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}"
+          git fetch -q --no-tags --depth=1 origin "+${GITHUB_REF}:refs/remotes/ci/target"
+          git checkout -q --detach refs/remotes/ci/target
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
@@ -41,8 +53,15 @@ jobs:
   worker-bundle:
     name: worker bundles (no deploy)
     runs-on: ubuntu-latest
+    env:
+      WRANGLER_SEND_METRICS: "false"
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout (SHA-256 repository, by ref name)
+        run: |
+          git init -q -b ci --object-format=sha256 .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}"
+          git fetch -q --no-tags --depth=1 origin "+${GITHUB_REF}:refs/remotes/ci/target"
+          git checkout -q --detach refs/remotes/ci/target
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
@@ -51,5 +70,3 @@ jobs:
       # Dry run only: proves the Worker and its workspace package bundle, deploys nothing.
       - run: npx wrangler deploy --dry-run --outdir ../../.wrangler/dry-run
         working-directory: apps/api
-        env:
-          WRANGLER_SEND_METRICS: "false"
