@@ -6,7 +6,8 @@
   "main": "src/index.ts",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "node -e \"console.error('Deployment is gated by docs/EXECUTION-PLAN.md Phase 2 approval; set an explicit release task first.'); process.exit(1)\""
+    "deploy:dry-run": "wrangler deploy --dry-run --env production --outdir ../../.wrangler/dry-run",
+    "deploy": "node -e \"console.error('Deployment is manual: dispatch .github/workflows/deploy.yml (workflow_dispatch) after the docs/HOSTING.md preflight. A direct wrangler deploy belongs to that runbook only.'); process.exit(1)\""
   },
   "dependencies": {
     "@raidan/policy": "^0.1.0",

@@ -1,8 +1,13 @@
 # Raidan Studio API edge worker (Cloudflare Workers Free).
-# Deployment is gated by docs/EXECUTION-PLAN.md Phase 2 approval; nothing here deploys automatically.
+# Deployment is manual only: dispatch .github/workflows/deploy.yml after the preflight
+# in docs/HOSTING.md passes. Nothing here deploys automatically.
 name = "raidanstudio-api"
 main = "src/index.ts"
 compatibility_date = "2026-12-04"
+
+# Closed by default in every environment. A Worker with no route and workers_dev off is
+# unreachable, which is the safe resting state. Opening a public origin is an explicit,
+# documented runbook step (docs/HOSTING.md), never a committed default.
 workers_dev = false
 
 # Explicit, checked-in declaration of zero-cost operation. The worker refuses to
@@ -10,5 +15,33 @@ workers_dev = false
 [vars]
 BILLING_POLICY = "free_only"
 
-# No bindings in Phase 1: no D1, no KV, no R2, no queues.
+# No bindings in Phase 2: no D1, no KV, no R2, no queues.
 # The ALLOW_* flags are set per environment at deploy time and must stay false.
+
+[env.development]
+name = "raidanstudio-api-development"
+# Development may use its workers.dev preview host: it serves the policy gate only,
+# carries no data, and is never linked from a public hostname.
+workers_dev = true
+
+[env.development.vars]
+BILLING_POLICY = "free_only"
+
+[env.production]
+name = "raidanstudio-api"
+# Stays false in the repository. The runbook opens it for the length of one deploy to
+# health-check the origin, then attaches the custom hostname and Access and reverts.
+workers_dev = false
+
+[env.production.vars]
+BILLING_POLICY = "free_only"
+ALLOW_PAID_SERVICES = "false"
+ALLOW_USAGE_OVERAGE = "false"
+ALLOW_PAID_AI_APIS = "false"
+ALLOW_PLAN_UPGRADES = "false"
+
+# Enabled only by the runbook step "attach hostname", never before the origin is
+# deployed and health-checked (docs/SUBDOMAINS.md).
+# [[env.production.routes]]
+# pattern = "api.raidanstudio.com"
+# custom_domain = true
