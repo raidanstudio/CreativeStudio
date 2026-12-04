@@ -503,3 +503,31 @@ Tasks 1–6 are implementable and verifiable **without any credential**. Phase 2
 3. the runbook's health check and Access verification pass on the live hostname.
 
 Until then the honest status is: pipeline built and locally proven; nothing deployed; no DNS change.
+
+---
+
+## Fix pass after independent review (2026-12-04)
+
+An independent branch review re-graded every finding against the code and all were accepted. The
+fixes change the *proof*, not the scope: no new resource, no deploy, no spend.
+
+| Finding | Fix |
+|---|---|
+| **C1** A production dispatch could pass its health check against the development Worker | `DEPLOYMENT_ENV` is a per-environment binding, `/healthz` reports `environment`, and the health step passes `--expect-environment <dispatched env>`. The real-runtime e2e also asserts a wrong expectation is rejected. |
+| **I2** The trigger guard was a two-key denylist | `scripts/test/workflows.test.mjs` parses the top-level `on:` block and requires exactly `workflow_dispatch`, rejecting eight automatic triggers, flow lists and scalars. |
+| **I3/I5/M11** The paid-flag and `workers_dev` proof read the runner's environment, not the artifact | New `scripts/check-worker-vars.mjs` parses `apps/api/wrangler.toml` (a TOML subset; unreadable config is a blocker, never "safe") and enforces policy, explicit `false` paid flags in production, `DEPLOYMENT_ENV`, and a `workers_dev` warning. Runs in CI and in the deploy job before deploy. |
+| **I4** One `PUBLIC_API_URL` could not serve two environments | Both environments declare `PUBLIC_API_URL` and `ALLOWED_API_HOSTS`; the preflight host must be on the declared list. |
+| **I5/M8** `--allowed-hosts "$host"` compared the host with itself | Same fix: the host comes from `PUBLIC_API_URL`, the list from `ALLOWED_API_HOSTS`, and a missing list fails the step. |
+| **M6** The ordering test only proved a substring order | It now anchors on `- name: Deploy`, requires a non-dry-run `wrangler deploy` in that step, and asserts the five step names are in order. |
+| **M7** Transport failures printed only "fetch failed" | `messageOf` surfaces `cause.code` / AggregateError codes / `cause.message`, and an aborted body read is labelled a timeout. |
+| **M9** A dispatch from a feature branch could request approval | The deploy job is `if: github.ref_name == 'main'`. |
+| **M10** A failed `wrangler dev` boot reported only a timeout; a surviving `workerd` could leak | Boot output is kept in a bounded tail and printed on failure; `stopWorker` always tree-kills by pid with a timeout, even if the parent exited. |
+| **M12** The existing Railway TXT at `api.raidanstudio.com` was unmentioned | The runbook states it does not conflict, and that a real conflict is stop-and-report, never delete. |
+| **M13** Access credentials could be sent over plaintext http | `checkHealth` refuses `CF-Access-*` headers on a non-https URL and reports it. |
+
+New/changed tests: `check-worker-vars.test.mjs` (12), `health-check.test.mjs` (11), `workflows.test.mjs`
+(9), `worker-e2e.test.mjs` (1, own config). `npm run verify` is 108 tests across 9 files.
+
+Still open and unchanged: the same three owner actions at the end of this document. Carried minor
+limitation kept by design: `checkQuota` treats an unknown usage figure as `ok`, so the preflight is
+a declared-number gate rather than a live meter (documented in `docs/HOSTING.md` §5).

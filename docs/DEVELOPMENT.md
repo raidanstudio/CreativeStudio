@@ -27,6 +27,7 @@ npm test               # vitest run — unit suite, no runtime spawned
 npm run test:e2e       # vitest with a real `wrangler dev` runtime (own config)
 npm run check:secrets  # fail on credential-shaped content in tracked files
 npm run check:worker   # start the Worker twice: free_only must serve, paid must 503
+npm run check:worker-vars  # read apps/api/wrangler.toml: paid flags, policy, env identity
 npm run preflight      # zero-cost pre-deploy report; exits 1 when blocked
 npm run health         # strict health check against a live URL
 npm run dev -w @raidan/api    # local worker via wrangler (wrangler.toml sets BILLING_POLICY)
@@ -51,13 +52,16 @@ also has a self-test (`scripts/test/check-no-secrets.test.mjs`) that runs as par
 ## CI
 
 `.github/workflows/ci.yml` runs four jobs: `npm run verify`, the tracked-secret scan,
-`wrangler deploy --dry-run --env production` (bundle only, never a deploy), and `npm run test:e2e`
-(a real Worker that must serve health when free-only and refuse with 503 when paid).
+`check:worker-vars` for both environments plus `wrangler deploy --dry-run --env production`
+(bundle only, never a deploy), and `npm run test:e2e` (a real Worker that must serve health when
+free-only, refuse with 503 when paid, and reject a wrong expected environment).
 
 `.github/workflows/deploy.yml` is the only workflow that deploys, and only by
-`workflow_dispatch` behind a protected GitHub environment: preflight → dry-run → `wrangler deploy`
-→ live health check. `scripts/test/workflows.test.mjs` fails if a push or pull-request trigger,
-or a job-level cloud token, is ever added to it. The runbook is `docs/HOSTING.md`.
+`workflow_dispatch` from `main` behind a protected GitHub environment: preflight → worker artifact
+gate → dry-run → `wrangler deploy` → live health check pinned to the dispatched environment.
+`scripts/test/workflows.test.mjs` fails if any second trigger, a deploy job off `main`, a
+job-level cloud token, or a `Deploy` step that is still a dry run is ever added to it. The runbook
+is `docs/HOSTING.md`.
 
 The repository uses the **SHA-256 object format**, so those jobs do not use `actions/checkout`:
 it initialises a SHA-1 repository and fetches by raw commit SHA, which cannot address SHA-256

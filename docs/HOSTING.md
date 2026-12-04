@@ -37,33 +37,48 @@ Workers Scripts: **Edit**; Zone → Workers Routes: **Edit** (only needed when a
 custom hostname); everything else: none. Scope it to the one account and zone.
 Store it — never in a file, never in `D:\CreativeStudio`.
 
-**Step 2 — Store the credentials in GitHub (owner).**
+**Step 2 — Store the credentials and the per-environment values (owner).**
 Repository → Settings → Environments → create `development` and `production`.
 On `production`, add required reviewers (this is the approval gate the workflow waits on).
-Add environment secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
-Add environment variable `PUBLIC_API_URL`; for the first run it is the `workers.dev` origin
-(`https://raidanstudio-api.<account-subdomain>.workers.dev`), and after step 7 it becomes
-`https://api.raidanstudio.com`.
+Add environment secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` to **both**
+environments.
+
+Each environment also needs two variables, because the health step proves *which* deployment
+answered and the preflight only permits a host on a declared list:
+
+| Environment | Variable | Value |
+|---|---|---|
+| `development` | `PUBLIC_API_URL` | `https://raidanstudio-api-development.<account-subdomain>.workers.dev` |
+| `development` | `ALLOWED_API_HOSTS` | `raidanstudio-api-development.<account-subdomain>.workers.dev` |
+| `production` | `PUBLIC_API_URL` | first run: `https://raidanstudio-api.<account-subdomain>.workers.dev`; after step 7: `https://api.raidanstudio.com` |
+| `production` | `ALLOWED_API_HOSTS` | first run: `raidanstudio-api.<account-subdomain>.workers.dev`; after step 7: `raidanstudio-api.<account-subdomain>.workers.dev,api.raidanstudio.com` |
+
+The `/healthz` payload carries `environment` (`development` or `production`) from the
+`DEPLOYMENT_ENV` variable in `apps/api/wrangler.toml`, and the deploy's health step passes
+`--expect-environment <dispatched environment>`. A `production` dispatch pointed at the
+development Worker therefore fails its own deploy instead of reporting green.
 
 **Step 3 — Dispatch the deploy (owner).**
 Actions → `deploy` → Run workflow → `environment: development`, `projected_usage_percent: 0`.
 Expected: every step green; the last one prints
-`healthy: HTTP 200 with billingPolicy=free_only (N attempt(s))`.
+`healthy: HTTP 200 with service=raidanstudio-api, billingPolicy=free_only, environment=development (N attempt(s))`.
 A failure here is the pipeline working: read the blocking step, fix the cause, dispatch again.
 
 **Step 4 — Verify the origin by hand.**
 ```bash
-curl -s https://<workers-dev-host>/healthz
-# expected: {"status":"ok","service":"raidanstudio-api","billingPolicy":"free_only"}
+curl -s https://raidanstudio-api-development.<account-subdomain>.workers.dev/healthz
+# expected: {"status":"ok","service":"raidanstudio-api","billingPolicy":"free_only","environment":"development"}
 ```
 Also confirm the guard is live, not just the route: a deployment whose `BILLING_POLICY` is not
 exactly `free_only` answers `503 BLOCKED_BY_ZERO_COST_POLICY`. `scripts/verify-worker-e2e.mjs`
-proves both halves locally on every CI run.
+proves both halves — plus the wrong-environment rejection — locally on every CI run.
 
 **Step 5 — Production origin, temporary public window (owner).**
-In `apps/api/wrangler.toml`, set `workers_dev = true` under `[env.production]`, commit, push, and
+Point the `production` environment's `PUBLIC_API_URL` and `ALLOWED_API_HOSTS` at
+`raidanstudio-api.<account-subdomain>.workers.dev` (step 2 table). Then, in
+`apps/api/wrangler.toml`, set `workers_dev = true` under `[env.production]`, commit, push, and
 dispatch `deploy` with `environment: production`. The `production` environment approval is the
-gate. Expected: green run and a healthy `workers.dev` origin, exactly as in step 4.
+gate. Expected: green run and a healthy `workers.dev` origin, with `environment=production`.
 
 **Step 6 — Attach the hostname (owner).**
 Uncomment the `[[env.production.routes]]` block in `apps/api/wrangler.toml`
@@ -71,18 +86,26 @@ Uncomment the `[[env.production.routes]]` block in `apps/api/wrangler.toml`
 Wrangler creates the DNS record as part of the deploy. `docs/SUBDOMAINS.md` allows this only
 because the origin is already deployed and health-checked (steps 4–5).
 
+**Before dispatching, check the existing DNS records for `api.raidanstudio.com`.** A Railway
+verification `TXT` record is already present at that name from an earlier setup. A `TXT` record
+does not conflict with the `CNAME`/`AAAA` a Workers custom domain needs, so it can stay. If
+Cloudflare instead reports a real conflict, **stop and report it** — never delete an existing
+record to make the deploy pass.
+
 **Step 7 — Make it private with Access, then close the window (owner).**
 Zero Trust → Access → Applications → Add a self-hosted application for
 `api.raidanstudio.com` with two policies: allow the owner's email, and allow a service token.
 Create that service token and store it as secrets `CF_ACCESS_CLIENT_ID` and
 `CF_ACCESS_CLIENT_SECRET` in the `production` environment (the health step sends them).
 Then set `workers_dev = false` under `[env.production]`, set `PUBLIC_API_URL` to
-`https://api.raidanstudio.com`, commit, push, and dispatch once more.
+`https://api.raidanstudio.com`, add `api.raidanstudio.com` to `ALLOWED_API_HOSTS`, commit, push,
+and dispatch once more.
 
 **Step 8 — Prove privacy and health together.**
 ```bash
 curl -s -o /dev/null -w "%{http_code}\n" https://api.raidanstudio.com/healthz   # expect 302 or 403
-npm run health -- --url https://api.raidanstudio.com/healthz --attempts 5       # expect healthy
+npm run health -- --url https://api.raidanstudio.com/healthz --attempts 5 \
+  --expect-environment production
 ```
 An unauthenticated browser must see the Access login, and the authenticated check must return
 the zero-cost payload. If `npm run health` passes without Access credentials, the application or
@@ -97,8 +120,10 @@ be nothing to check. The window therefore precedes DNS.
 
 It serves the policy gate and `/healthz` only: no database binding, no R2 binding, no data. It is
 closed in the same run (step 7), and the committed `wrangler.toml` keeps
-`workers_dev = false` so a later deploy cannot reopen it by accident. A deploy that finds
-`WORKERS_DEV` enabled prints `WORKERS_DEV_ENABLED` as a warning in the preflight report.
+`workers_dev = false` so a later deploy cannot reopen it by accident. A deploy whose committed
+configuration leaves `workers_dev` open prints `WORKERS_DEV_ENABLED` as a warning — from
+`scripts/check-worker-vars.mjs`, which reads `apps/api/wrangler.toml` itself rather than the
+runner's environment.
 
 ## 4. Cold start and availability
 
@@ -129,11 +154,12 @@ Verified in the repository, on this machine and in CI, with no credentials:
 
 | Claim | Evidence |
 |---|---|
-| The gate blocks paid flags, missing credentials, off-list hosts, and >= 85% usage | `scripts/test/preflight-deploy.test.mjs` (18 tests) |
-| The health check rejects HTML login pages, paid payloads, 503s, and hangs | `scripts/test/health-check.test.mjs` (6 tests, real HTTP servers) |
-| A real Worker serves health when `free_only` and refuses with 503 when paid | `scripts/test/worker-e2e.test.mjs` via real `wrangler dev` |
-| Production and development environments bundle without an account | `wrangler deploy --dry-run` for both |
-| The deploy pipeline cannot run on push or pull request, keeps its token out of job-level env, and runs preflight → deploy → health in order | `scripts/test/workflows.test.mjs` (5 tests reading the workflow files) |
+| The gate blocks paid flags (any case), missing credentials, off-list hosts, and >= 85% usage | `scripts/test/preflight-deploy.test.mjs` (18 tests) |
+| The gate reads the configuration that will actually ship, not the runner's environment | `scripts/test/check-worker-vars.test.mjs` (12 tests on a TOML parser + the real `wrangler.toml`) |
+| The health check rejects HTML login pages, paid payloads, a foreign service, the wrong environment, 503s, and hangs, and refuses to send Access credentials over plaintext http | `scripts/test/health-check.test.mjs` (11 tests, real HTTP servers) |
+| A real Worker serves health when `free_only`, refuses with 503 when paid, and rejects a wrong expected environment | `scripts/test/worker-e2e.test.mjs` via real `wrangler dev` |
+| Production and development environments bundle without an account | `wrangler deploy --dry-run` for both, plus `check:worker-vars` for both |
+| The deploy pipeline has exactly one trigger, cannot run off `main`, keeps its token out of job-level env, runs preflight → artifact gate → deploy → health in order, and cannot pass while `Deploy` is a dry run | `scripts/test/workflows.test.mjs` (9 tests reading the workflow files) |
 | Nothing is deployed and nothing is spent | No credentials in the environment; no cloud call is made by any of the above |
 
 Not verified, because it needs the owner and a live account:
