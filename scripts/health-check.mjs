@@ -12,10 +12,17 @@ import { pathToFileURL } from "node:url";
  *   attempts?: number,
  *   retryDelayMs?: number,
  *   headers?: Record<string, string>,
+ *   expectedEnvironment?: string,
  *   fetchImpl?: typeof fetch
  * }} HealthOptions
  * @typedef {{ ok: boolean, status?: number, attempts: number, problems: string[] }} HealthResult
  */
+
+/**
+ * The service name apps/api reports. A payload from anything else is not this
+ * deployment, however healthy it looks.
+ */
+export const EXPECTED_SERVICE = "raidanstudio-api";
 
 /**
  * @param {HealthOptions} options
@@ -27,14 +34,30 @@ export async function checkHealth({
   attempts = 3,
   retryDelayMs = 500,
   headers = {},
+  expectedEnvironment,
   fetchImpl = fetch
 }) {
+  // An Access service token is a bearer credential: never send it in clear text.
+  if (hasAccessHeaders(headers) && !/^https:\/\//i.test(url)) {
+    return {
+      ok: false,
+      attempts: 0,
+      problems: ["refusing to send Access credentials over http; use https"]
+    };
+  }
+
   const total = Math.max(1, Math.trunc(attempts));
   let lastStatus;
   let lastProblems = [];
 
   for (let attempt = 1; attempt <= total; attempt += 1) {
-    const result = await attemptOnce({ url, timeoutMs, headers, fetchImpl });
+    const result = await attemptOnce({
+      url,
+      timeoutMs,
+      headers,
+      expectedEnvironment,
+      fetchImpl
+    });
     lastStatus = result.status ?? lastStatus;
     lastProblems = result.problems;
 
@@ -53,10 +76,18 @@ export async function checkHealth({
 }
 
 /**
- * @param {{ url: string, timeoutMs: number, headers: Record<string, string>, fetchImpl: typeof fetch }} input
+ * @param {Record<string, string>} headers
+ * @returns {boolean}
+ */
+function hasAccessHeaders(headers) {
+  return Object.keys(headers).some((name) => name.toLowerCase().startsWith("cf-access-"));
+}
+
+/**
+ * @param {{ url: string, timeoutMs: number, headers: Record<string, string>, expectedEnvironment?: string, fetchImpl: typeof fetch }} input
  * @returns {Promise<{ status?: number, problems: string[] }>}
  */
-async function attemptOnce({ url, timeoutMs, headers, fetchImpl }) {
+async function attemptOnce({ url, timeoutMs, headers, expectedEnvironment, fetchImpl }) {
   let response;
   try {
     response = await fetchImpl(url, {
@@ -86,14 +117,24 @@ async function attemptOnce({ url, timeoutMs, headers, fetchImpl }) {
   let body;
   try {
     body = JSON.parse(await response.text());
-  } catch {
-    problems.push("body is not valid JSON");
+  } catch (error) {
+    // An aborted body read is a timeout, not malformed JSON. Saying "not valid
+    // JSON" here sends an operator looking for a payload bug that does not exist.
+    problems.push(
+      isAbort(error) ? `timed out after ${timeoutMs} ms while reading the body` : "body is not valid JSON"
+    );
     return { status, problems };
   }
 
   const record = body !== null && typeof body === "object" ? body : {};
   if (record.status !== "ok") problems.push("status field is not ok");
+  if (record.service !== EXPECTED_SERVICE) {
+    problems.push(`service field is not ${EXPECTED_SERVICE}`);
+  }
   if (record.billingPolicy !== "free_only") problems.push("billingPolicy is not free_only");
+  if (expectedEnvironment !== undefined && record.environment !== expectedEnvironment) {
+    problems.push(`environment is not ${expectedEnvironment}`);
+  }
   if ((response.headers.get("cache-control") ?? "").toLowerCase() !== "no-store") {
     problems.push("cache-control is not no-store");
   }
@@ -122,16 +163,22 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
 
   const attempts = Number(readFlag(argv, "--attempts") ?? "3");
   const timeoutMs = Number(readFlag(argv, "--timeout") ?? "5000");
+  const expectedEnvironment = readFlag(argv, "--expect-environment");
 
   const result = await checkHealth({
     url,
     attempts: Number.isFinite(attempts) && attempts > 0 ? attempts : 3,
     timeoutMs: Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : 5000,
-    headers
+    headers,
+    ...(expectedEnvironment === undefined ? {} : { expectedEnvironment })
   });
 
   if (result.ok) {
-    console.log(`healthy: HTTP ${result.status} with billingPolicy=free_only (${result.attempts} attempt(s))`);
+    console.log(
+      `healthy: HTTP ${result.status} with service=${EXPECTED_SERVICE}, ` +
+        `billingPolicy=free_only${expectedEnvironment === undefined ? "" : `, environment=${expectedEnvironment}`} ` +
+        `(${result.attempts} attempt(s))`
+    );
     return 0;
   }
 
@@ -145,11 +192,39 @@ function delay(ms) {
 }
 
 /** @param {unknown} error */
+function isAbort(error) {
+  return error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+}
+
+/**
+ * Node reports transport failures as a TypeError("fetch failed") whose `cause`
+ * carries the detail: a code, a message ("bad port"), or an AggregateError of
+ * per-address attempts. Without it an operator cannot tell a wrong hostname from
+ * a refused port.
+ * @param {unknown} cause
+ * @returns {string}
+ */
+function causeDetail(cause) {
+  if (cause === null || typeof cause !== "object") return "";
+  if ("code" in cause && typeof cause.code === "string" && cause.code !== "") return cause.code;
+  if ("errors" in cause && Array.isArray(cause.errors)) {
+    const codes = cause.errors
+      .map((entry) =>
+        entry !== null && typeof entry === "object" && "code" in entry ? String(entry.code ?? "") : ""
+      )
+      .filter((code) => code !== "");
+    if (codes.length > 0) return [...new Set(codes)].join("/");
+  }
+  if ("message" in cause && typeof cause.message === "string") return cause.message;
+  return "";
+}
+
+/** @param {unknown} error */
 function messageOf(error) {
   if (error instanceof Error) {
-    return error.name === "TimeoutError" || error.name === "AbortError"
-      ? `timed out after ${error.message}`
-      : error.message;
+    const base = isAbort(error) ? "timed out" : error.message;
+    const detail = causeDetail(error.cause);
+    return detail === "" || detail === base ? base : `${base} (${detail})`;
   }
   return String(error);
 }
