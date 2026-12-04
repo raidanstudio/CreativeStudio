@@ -7,7 +7,7 @@
 |---|---|---|
 | raidanstudio.com وwww | الموقع الرئيسي على Worker site | نشط |
 | production.raidanstudio.com | R2 public bucket | نشط |
-| voice.raidanstudio.com | CNAME إلى Vercel DNS | DNS موجود؛ لم يتم التحقق من Vercel deployment |
+| voice.raidanstudio.com | CNAME إلى Vercel DNS | DNS محفوظ؛ لا تنشر عليه تطبيقاً تجارياً باستخدام Hobby؛ لا يوجد Vercel project/deployment مؤكد |
 | api.raidanstudio.com | Railway verification TXT | لا توجد خدمة API مؤكدة بعد |
 
 ## النطاقات التنظيمية المنشأة
@@ -37,3 +37,11 @@
 - لا تجعل واجهات الإدارة وMCP وA2A عامة.
 - assets مخصص فقط للمخرجات العامة المعتمدة؛ تبقى studio ونسخ backup خاصة.
 - لا تصف أي نطاق بأنه جاهز قبل فحص DNS وTLS وHTTP health.
+
+
+## Free-only hosting constraint
+
+- لا تنشئ أي origin جديد أو تغيّر DNS قبل نشر origin مجاني والتحقق من health.
+- Vercel Hobby غير معتمد لاستضافة Raidan Studio التجارية وفق الشروط الحالية؛ لا توصل إليه نطاقات المنتج.
+- يمكن استخدام Cloudflare Free للواجهة وWorkers الخفيفة، وRailway Free للخدمات الصغيرة فقط ضمن الرصيد المجاني والنوم عند الخمول.
+- لا تفعّل Workers Paid أو Railway Hobby/Pro أو أي add-on مدفوع.
