@@ -20,6 +20,8 @@
 
 **قبول:** Codex Cloud يبني ويختبر المستودع؛ لا أسرار في Git؛ policy test يمنع paid plan/overage/paid API.
 
+- **حالة (2026-12-04):** مفعّل — `npm run verify` (typecheck + lint + 28 اختباراً)، و`scripts/check-no-secrets.mjs` يفشل عند أي محتوى يشبه الاعتماد، وحارس `apps/api` يرفض الخدمة إذا لم تكن البيئة `free_only`. لا مورد سحابي منشأ ولا نشر. التفاصيل في `docs/DEVELOPMENT.md`.
+
 ## Phase 2 — Free hosting foundation
 
 - Cloudflare Free: DNS/Access/static UI/Workers صغيرة ضمن الحدود.
