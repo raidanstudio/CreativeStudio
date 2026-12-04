@@ -1,77 +1,104 @@
-# المعمارية المستهدفة
+# المعمارية السحابية — Raidan Studio
 
-**الإصدار:** 3.0 · 2026-12-04  
-**الحالة:** Baseline للتنفيذ المرحلي، وليس إعلاناً أن كل الخدمات منشورة.
+**الإصدار:** 4.0 · 2026-12-04  
+**الحالة:** تصميم cloud-first للتنفيذ في Codex Cloud؛ ليس إعلاناً أن جميع الخدمات منشورة.
 
 ## المبادئ
 
-1. مصدر حقيقة واحد لكل نوع بيانات.
-2. فصل واجهة المستخدم عن الخدمات الخلفية وعن طبقة المعرفة.
-3. كل مزود خارجي خلف Adapter قابل للاستبدال.
-4. لا أسرار في الكود أو ملفات التوثيق.
-5. لا نشر أو إنتاج تلقائي.
-6. لا تُنشأ موارد جديدة قبل جرد الموجودات والتحقق من الخطة والتكلفة.
+1. التطوير والبناء والاختبارات تتم في Codex Cloud، ومستودع GitHub هو مصدر الكود الوحيد.
+2. لا يُشترط وجود نسخة محلية من المستودع على Windows.
+3. D:\CreativeStudio مساحة تبادل ومزامنة للمواد الداخلة والخارجة فقط.
+4. الإنفاق الإضافي المسموح به حالياً صفر دولار.
+5. كل خدمة تعمل على free tier حقيقي ومتكرر؛ لا trials مؤقتة ولا overages ولا upgrades.
+6. كل خدمة خلف adapter، ومصدر حقيقة واحد لكل نوع بيانات.
+7. لا نشر إنتاجي أو توليد إبداعي تلقائي؛ موافقة بشرية صريحة.
 
-## طبقات المنصة
+## فصل البيئات
 
-| الطبقة | المسؤولية | الخدمة |
+| البيئة | الدور | أين تعمل |
 |---|---|---|
-| Edge & Security | DNS، TLS، Access، التوجيه | Cloudflare |
-| Control Plane UI | لوحة إدارة عربية خاصة | Cloudflare Pages/Workers؛ Vercel بديل عند ملاءمة الخطة |
-| Application Runtime | API والوكلاء والمهام طويلة التشغيل | Railway |
-| Model Gateway | توحيد نماذج النص والصورة والصوت والفيديو | LiteLLM مرشح حسب آخر طلب؛ benchmark مع OmniRoute قبل النشر |
-| MCP & A2A | أدوات الوكلاء واتصالهم | Cloudflare Workers وخدمات مخصصة |
-| Relational Data | الصلاحيات والمشاريع والحالات والسجلات | Supabase PostgreSQL |
-| Vector Retrieval | Embeddings والبحث الدلالي | Zilliz Cloud |
-| Graph Knowledge | العلاقات والسببية والزمن والاستمرارية | Neo4j Aura |
-| Object Storage | صور وفيديو وصوت ونسخ احتياطية | Cloudflare R2 |
-| Cache/Queue | عند الحاجة فقط | Upstash Redis اختياري |
-| Delivery Management | الكود والمهام والمعرفة | GitHub + Linear + Notion |
+| Engineering | كتابة الكود، تعديل الملفات، الاختبارات، PRs | Codex Cloud |
+| Source control | كود، وثائق، IaC، اختبارات | GitHub private repository |
+| Cloud runtime | API، الوكلاء، الخدمات | Cloudflare Free وRailway Free عند ملاءمة القيود |
+| Data plane | البيانات الوصفية والعلاقات والمتجهات | Supabase Free، Zilliz Free، Neo4j AuraDB Free حسب التوفر |
+| Object storage | الملفات الثنائية والمراجع والمخرجات | R2 ضمن الحصة المجانية الحالية |
+| Local exchange | مدخلات/مخرجات ومراجع ونسخ عمل | Windows D:\CreativeStudio |
+| Local execution | DCCs وMCP agents | جهاز Windows؛ لا AI inference محلي |
 
-## توزيع البيانات
+## توزيع الاستضافة المجانية
 
-- PostgreSQL يحفظ سجلات التشغيل والهوية والصلاحيات ومراجع الأصول وإصداراتها وحالات الموافقة.
-- Zilliz يحفظ المتجهات ومعرّفات المصدر والبيانات الوصفية اللازمة للاسترجاع؛ لا يصبح مخزناً للملفات.
-- Neo4j يحفظ الروابط بين الشخصيات والمشاهد واللقطات والأحداث والأصول.
-- R2 يحفظ الباينري والنسخ؛ لا تخزن الفيديو والصور الكبيرة في Postgres أو Git.
-- Linear يحفظ حالة التنفيذ الهندسي؛ لا يستخدم كقاعدة تشغيل.
-- Notion يحفظ إجراءات العمل والسياسات وأدلة الوكلاء؛ لا يحفظ الأسرار أو ملفات المستودع.
+| الخدمة | الاستخدام الحالي المقترح | السياسة |
+|---|---|---|
+| Cloudflare Free | DNS، Access، static UI/Pages، Workers خفيفة، R2 | لا paid Workers أو Stream أو Images؛ لا تتجاوز الحصص |
+| Railway Free | API/agent service صغيرة event-driven | ضمن الرصيد المجاني فقط؛ sleep عند الخمول؛ لا Hobby/Pro |
+| Supabase Free | PostgreSQL وAuth/RLS وسجل التشغيل | لا ترقية؛ راقب حدود DB/storage/egress والتوقف بسبب الخمول |
+| Zilliz Free | vector retrieval | فقط free cluster الحالي/المتاح وضمن quota |
+| Neo4j AuraDB Free | graph continuity/relationships | فقط Free instance وضمن limits |
+| Vercel Hobby | لا يستضيف منتج Raidan التجاري | الشروط تقصر Hobby على personal/non-commercial use |
+| GitHub | المصدر وPRs وCI المتاح ضمن الحصة | لا Git LFS أو Actions مدفوعة أو تجاوز حصص |
+| Codex Cloud | التطوير والاختبارات | ليس production host ولا مخزن ملفات دائم |
 
-## مخطط النشر
+## بنية الخدمات
 
-```mermaid
+- Cloudflare Access يحمي لوحة التحكم وواجهات الإدارة.
+- Cloudflare Pages تقدم الواجهة الثابتة عند إمكانها ضمن Free.
+- Cloudflare Workers تنفذ edge/API خفيفة قصيرة التنفيذ.
+- Railway Free يستضيف API/agent runtime عند الطلب إذا أثبتت القياسات أن الذاكرة والـ CPU والرصيد المجاني كافية. تجنب polling loops وWebSockets الدائمة والـ always-on workers.
+- Supabase PostgreSQL يحفظ المشاريع والمستخدمين والصلاحيات وحالات workflow والأصول والإصدارات والموافقات وسجل التدقيق.
+- Zilliz يحفظ embeddings ومراجع المصدر فقط.
+- Neo4j يحفظ العلاقات الدرامية والسببية والزمن والاستمرارية.
+- R2 يحفظ الملفات الثنائية؛ لا تخزن الفيديو/الصورة في Postgres أو Git.
+- Redis غير مطلوب في baseline؛ لا تضفه.
+
+## مخطط الاتصال
+
+~~~mermaid
 flowchart TB
-  USER["Operators / Creative Team"] --> EDGE["Cloudflare DNS + Access"]
-  EDGE --> UI["Private Studio UI"]
-  EDGE --> MCP["MCP Gateway"]
-  EDGE --> A2A["A2A Gateway"]
-  UI --> API["Railway API + Agent Runtime"]
-  MCP --> API
-  A2A --> API
-  API --> GW["Single Model Gateway"]
-  GW --> PROVIDERS["Cloud AI Providers"]
-  API --> PG["Supabase PostgreSQL"]
-  API --> VEC["Zilliz Vector DB"]
-  API --> GRAPH["Neo4j Aura"]
-  API --> R2["Cloudflare R2"]
-  OPS["GitHub + Linear + Notion"] --> API
-  LOCAL["Windows DCC Bridge"] <--> MCP
-```
+  DEV["Codex Cloud"] <--> GH["Private GitHub Repository"]
+  GH --> CF["Cloudflare Free: Pages / Workers / Access"]
+  CF --> API["Cloudflare Worker API / Railway Free Runtime"]
+  API --> PG["Supabase Free: PostgreSQL"]
+  API --> VEC["Zilliz Free: Vectors (optional)"]
+  API --> GRAPH["Neo4j AuraDB Free (optional)"]
+  API --> R2["Cloudflare R2: assets"]
+  LOCAL["Windows D:\CreativeStudio sync workspace"] <--> BRIDGE["Local MCP / Sync Bridge"]
+  BRIDGE -->|"Outbound HTTPS + short-lived signed URLs"| API
+  BRIDGE <--> DCC["Blender / DaVinci / Adobe / Moho / OpenToonz / FL Studio"]
+~~~
 
-## Model Gateway decision
+## D:\CreativeStudio — حد المزامنة
 
-- آخر طلب صريح ذكر LiteLLM على Railway مع نطاق API.
-- OmniRoute كان مرشحاً سابقاً وله نطاق router.
-- لا نشغّل بوابتين قبل اختبار موحد: provider coverage، OAuth/API-key، streaming، images/audio/video، retries/fallback، usage/cost logs، OpenAI-compatible API.
-- النطاق canonical المقترح للبوابة هو `api.raidanstudio.com`; يبقى `router.raidanstudio.com` غير مفعّل حتى حسم القرار.
+هذا المسار ليس مشروعاً برمجياً ولا backend. بنية المجلدات:
+- incoming/: ملفات سحابية مسندة للوكيل/المستخدم.
+- references/: مراجع معتمدة.
+- working/: نسخ العمل المحلية.
+- outgoing/: نتائج محلية تنتظر الرفع.
+- manifests/: manifest, version, checksum, provenance.
+- conflicts/: نسخ متعارضة محفوظة دون overwrite.
+- cache/: cache قابل لإعادة البناء.
+- logs/: logs منقحة.
 
-## التشغيل الإبداعي
+المزامنة تبدأ من الجهاز باتصالات HTTPS صادرة. لا تفتح inbound port ولا تتطلب Tunnel. استخدم device approval، short-lived signed URLs، resumable upload/download، checksums، version IDs. الحذف المحلي لا يحذف السحابة، والرفع لا يستبدل إصداراً أحدث.
 
-Writing → Visual Development → Production → Review → Final. اعتماد الكتابة والتطوير البصري شرط قبل الإنتاج. الإنتاج لقطة بلقطة عبر مزودات سحابية، والتحرير والتجميع عبر DCC محلي متصل بـ MCP. كل تشغيل إنتاجي يدوي.
+## بوابة التكلفة
 
-## بيئة التشغيل
+- جميع adapters المدفوعة معطلة افتراضياً.
+- لا تستدعِ مزود توليد API إلا مع recurring free quota مثبتة ومن دون billing overage.
+- عند بلوغ 70% من أي quota: أوقف الطلبات غير الضرورية ونبّه المشغل.
+- عند بلوغ 85%: أوقف الخدمة/الميزة قبل تجاوز الحصة.
+- إذا تعذر منع الفوترة أو لم تكن الحصة مؤكدة، لا تستخدم الخدمة.
+- لا تعتبر trial credits أو اشتراك Codex/ChatGPT الشخصي رصيد API للخلفية.
 
-- الجذر المحلي: `D:\CreativeStudio`.
-- لا نماذج توليد محلية.
-- افحص نسخ التطبيقات ومهاراتها قبل بناء bridge.
-- الخدمات السحابية قابلة للاستبدال عبر adapters ومتغيرات البيئة.
+## سير الإنتاج
+
+Writing → Visual Development → Production → Review → Final. اعتماد الكتابة والتطوير البصري شرط قبل الإنتاج، والـ production trigger يدوي. كل shot مرتبط بالنص والمراجع وإصدار prompt والمزود والموديل والتكلفة والناتج والموافقة.
+
+## المصادر الرسمية للخطط
+
+- Railway: https://railway.com/pricing
+- Cloudflare Workers: https://developers.cloudflare.com/workers/platform/limits/
+- Cloudflare R2: https://developers.cloudflare.com/workers/platform/pricing/
+- Supabase: https://supabase.com/pricing
+- Zilliz: https://docs.zilliz.com/docs/limits
+- Neo4j Aura: https://neo4j.com/docs/aura/quotas-and-limits/
+- Vercel Terms: https://vercel.com/legal/terms
