@@ -130,6 +130,26 @@ export function evaluateWorkerConfig(config, envName) {
     blockers.push(`DEPLOYMENT_ENV_MISMATCH:expected ${envName}, found ${String(vars.DEPLOYMENT_ENV)}`);
   }
 
+  // Token verification must be configurable in the artifact itself, or every
+  // protected route would answer 503 after the deploy.
+  const issuer = vars.AUTH_ISSUER;
+  if (typeof issuer !== "string" || !issuer.startsWith("https://")) {
+    blockers.push("AUTH_ISSUER_NOT_HTTPS");
+  }
+  const audience = vars.AUTH_AUDIENCE;
+  if (typeof audience !== "string" || audience.trim() === "") {
+    blockers.push("AUTH_AUDIENCE_MISSING");
+  }
+  // A shared secret is a Worker secret, never a value in a file that is
+  // committed and printed by this gate.
+  if (Object.hasOwn(vars, "AUTH_SECRET")) blockers.push("AUTH_SECRET_IN_VARS");
+
+  const rateLimit = Number(vars.RATE_LIMIT_PER_MINUTE);
+  if (!Number.isInteger(rateLimit) || rateLimit < 1) blockers.push("RATE_LIMIT_INVALID");
+
+  const quota = Number(vars.QUOTA_USAGE_PERCENT);
+  if (!Number.isFinite(quota) || quota < 0 || quota > 100) blockers.push("QUOTA_PERCENT_INVALID");
+
   for (const flag of PAID_FLAGS) {
     if (Object.hasOwn(vars, flag) && isTruthy(String(vars[flag]))) {
       blockers.push(`PAID_FLAG_ENABLED:${flag}`);

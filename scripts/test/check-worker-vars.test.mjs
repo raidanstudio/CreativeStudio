@@ -25,6 +25,10 @@ ALLOW_PAID_SERVICES = "false"
 ALLOW_USAGE_OVERAGE = "false"
 ALLOW_PAID_AI_APIS = "false"
 ALLOW_PLAN_UPGRADES = "false"
+AUTH_ISSUER = "https://ljzpdhwmpvuipjiupckj.supabase.co/auth/v1"
+AUTH_AUDIENCE = "authenticated"
+RATE_LIMIT_PER_MINUTE = "60"
+QUOTA_USAGE_PERCENT = "0"
 `;
 
 describe("worker configuration gate", () => {
@@ -77,6 +81,43 @@ describe("worker configuration gate", () => {
 
   it("blocks an environment that is not declared in the file", () => {
     expect(evaluateWorkerConfig(config, "staging").blockers).toContain("UNKNOWN_ENVIRONMENT:staging");
+  });
+
+  it("blocks a non-https auth issuer", () => {
+    const mutated = fromToml(
+      PRODUCTION.replace(
+        'AUTH_ISSUER = "https://ljzpdhwmpvuipjiupckj.supabase.co/auth/v1"',
+        'AUTH_ISSUER = "http://ljzpdhwmpvuipjiupckj.supabase.co/auth/v1"'
+      )
+    );
+    expect(evaluateWorkerConfig(mutated, "production").blockers).toContain(
+      "AUTH_ISSUER_NOT_HTTPS"
+    );
+  });
+
+  it("blocks a missing auth audience", () => {
+    const mutated = fromToml(PRODUCTION.replace('AUTH_AUDIENCE = "authenticated"\n', ""));
+    expect(evaluateWorkerConfig(mutated, "production").blockers).toContain("AUTH_AUDIENCE_MISSING");
+  });
+
+  it("blocks a rate limit of zero", () => {
+    const mutated = fromToml(PRODUCTION.replace('RATE_LIMIT_PER_MINUTE = "60"', 'RATE_LIMIT_PER_MINUTE = "0"'));
+    expect(evaluateWorkerConfig(mutated, "production").blockers).toContain("RATE_LIMIT_INVALID");
+  });
+
+  it("blocks a quota percentage above one hundred", () => {
+    const mutated = fromToml(PRODUCTION.replace('QUOTA_USAGE_PERCENT = "0"', 'QUOTA_USAGE_PERCENT = "101"'));
+    expect(evaluateWorkerConfig(mutated, "production").blockers).toContain("QUOTA_PERCENT_INVALID");
+  });
+
+  it("blocks a shared secret written into the shipped file", () => {
+    const mutated = fromToml(
+      PRODUCTION.replace(
+        'AUTH_AUDIENCE = "authenticated"',
+        'AUTH_AUDIENCE = "authenticated"\nAUTH_SECRET = "should-not-be-here"'
+      )
+    );
+    expect(evaluateWorkerConfig(mutated, "production").blockers).toContain("AUTH_SECRET_IN_VARS");
   });
 
   it("warns when workers.dev is left open in production", () => {
