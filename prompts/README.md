@@ -1,12 +1,13 @@
-# Codex Prompt Pack
+# Codex Cloud Prompt Pack
 
-Run prompts in this order. Each prompt is a separate task, not one giant execution request.
+نفّذ البرومبتات داخل Codex Cloud بالترتيب. لا تستخدم D:\CreativeStudio كمجلد repository.
 
-1. 00-discovery-audit.md — read-only inventory and plan.
-2. 01-windows-environment.md — local environment setup after approval.
-3. 02-data-foundation.md — Supabase, Zilliz, Neo4j and R2.
-4. 03-runtime-mcp-a2a.md — Railway, gateway, API, MCP and A2A.
-5. 04-creative-pipeline.md — workflow, catalog, shot execution and DCC.
-6. 05-quality-release.md — quality, security, restore and release gates.
+1. 00-discovery-audit.md — تدقيق سحابي read-only.
+2. 01-windows-environment.md — إعداد بيئة البناء والاختبارات في Codex Cloud.
+3. 02-data-foundation.md — قواعد البيانات المجانية الحالية فقط.
+4. 03-runtime-mcp-a2a.md — Cloudflare/Railway Free وواجهات API وMCP/A2A.
+5. 04-creative-pipeline.md — سير الإنتاج وكتالوج الأصول.
+6. 05-quality-release.md — الجودة والحماية من الفوترة وبوابات النشر.
+7. 06-local-sync-bridge.md — مزامنة D:\CreativeStudio مع البرامج والوكلاء المحليين.
 
-Always begin in Ask/Plan mode for major work. Do not ask Codex to implement every phase in one prompt.
+كل مرحلة مهمة منفصلة. ابدأ Ask/Plan، قدم الخطة، وانتظر الموافقة. الميزانية صفر دولار؛ أي ميزة لا يمكن تشغيلها مجاناً تُترك معطلة.
