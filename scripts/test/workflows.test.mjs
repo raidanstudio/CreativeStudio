@@ -1,8 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const deploy = readFileSync(".github/workflows/deploy.yml", "utf8");
-const ci = readFileSync(".github/workflows/ci.yml", "utf8");
+/** Git checks these out as CRLF on Windows; every assertion below should not care. */
+const readWorkflow = (path) => readFileSync(path, "utf8").replace(/\r\n/g, "\n");
+
+const deploy = readWorkflow(".github/workflows/deploy.yml");
+const ci = readWorkflow(".github/workflows/ci.yml");
 
 /**
  * Returns the keys directly under `on:` — the list of triggers — or null when the
@@ -49,6 +52,19 @@ function stepBody(source, name) {
 describe("deploy workflow", () => {
   it("is manual only, with workflow_dispatch as its single trigger", () => {
     expect(triggerKeys(deploy)).toEqual(["workflow_dispatch"]);
+  });
+
+  it("reads the same answers from a Windows checkout with CRLF endings", () => {
+    // The previous version injected triggers with an LF-only regex, so on a CRLF
+    // checkout the injection silently did nothing and this suite failed locally
+    // while passing in Linux CI.
+    const crlf = deploy.replace(/\n/g, "\r\n");
+
+    expect(triggerKeys(crlf)).toEqual(["workflow_dispatch"]);
+    expect(stepBody(crlf, "Deploy")).toMatch(/run:\s*npx wrangler deploy --env/);
+    // And the fixtures themselves are normalized, so an LF-only injection regex
+    // can never silently no-op again.
+    expect(deploy).not.toContain("\r");
   });
 
   it("rejects every automatic trigger spelling, not just push and pull_request", () => {
