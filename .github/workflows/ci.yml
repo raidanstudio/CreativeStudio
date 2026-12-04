@@ -1,0 +1,59 @@
+name: CreativeStudio CI
+
+on:
+  push:
+    branches:
+      - main
+      - feat/creative-studio-portal-mvp
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout SHA-256 repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
+          git fetch --no-tags --depth=1 origin "refs/heads/${BRANCH}"
+          git checkout FETCH_HEAD
+      - name: Package complete tracked repository
+        run: |
+          set -euo pipefail
+          git archive --format=zip --output=CreativeStudio-Full-Project.zip HEAD
+          {
+            echo "CreativeStudio full repository snapshot"
+            echo "Branch: ${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
+            echo "Commit: $(git rev-parse HEAD)"
+            echo "Tracked files: $(git ls-files | wc -l)"
+            echo
+            git ls-files
+          } > PACKAGE-MANIFEST.txt
+          zip -q -u CreativeStudio-Full-Project.zip PACKAGE-MANIFEST.txt
+          unzip -t CreativeStudio-Full-Project.zip
+          ls -lh CreativeStudio-Full-Project.zip
+      - name: Upload complete project ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: CreativeStudio-Full-Project
+          path: CreativeStudio-Full-Project.zip
+          if-no-files-found: error
+          retention-days: 7
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax check
+        run: npm run check
+      - name: Unit tests
+        run: npm test

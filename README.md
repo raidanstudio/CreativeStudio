@@ -1,60 +1,24 @@
 # Raidan Studio — CreativeStudio
 
-المستودع السحابي لمنصة Raidan Studio. التطوير والبناء والاختبارات تتم في **Codex Cloud** بالاعتماد على مستودع GitHub. لا يتطلب بناء المنصة استنساخ المشروع إلى جهاز Windows.
+CreativeStudio is the private cloud control plane for Raidan Studio's creative production pipeline. Engineering runs in Codex Cloud; GitHub is the source of truth; Cloudflare Workers hosts the private portal/API/MCP/A2A edge; Supabase stores operational data; R2 stores private media. Windows `D:\\CreativeStudio` remains a material exchange and sync workspace only.
 
-## نقطة البداية
+## First executable slice
 
-1. افتح مستودع raidanstudio/CreativeStudio من بيئة Codex Cloud المتصلة بـ GitHub.
-2. اقرأ AGENTS.md وCODEX_START.md.
-3. نفّذ prompts/00-discovery-audit.md في Ask/Plan mode كتدقيق سحابي للقراءة فقط.
-4. لا تبدأ مرحلة تنفيذ أو نشر قبل عرض الخطة والتكلفة (يجب أن تكون $0) والحصول على موافقة المستخدم.
+- Portal: https://portal.raidanstudio.com
+- API: https://api.raidanstudio.com
+- MCP: https://mcp.raidanstudio.com/mcp
+- A2A: https://a2a.raidanstudio.com/a2a
 
-## فصل بيئة البناء عن بيئة التشغيل
+The portal reuses the existing `studio` schema and existing Safwan data. It adds a manual task board and agent registry. The Writing → Visual Bible → Storyboard approvals are enforced in the database API before Production can start.
 
-- **Codex Cloud:** كتابة الكود، تعديل الملفات، تشغيل الاختبارات، إعداد PRs ومراجعة التغييرات.
-- **GitHub:** مستودع المصدر الوحيد للكود والبنية التحتية والتوثيق.
-- **Cloudflare:** DNS وAccess والواجهة الثابتة وWorkers الخفيفة وR2 ضمن الحدود المجانية.
-- **Railway Free:** خدمات API/agent صغيرة وعند الطلب فقط، ضمن الرصيد المجاني الشهري؛ الخدمات تنام عند الخمول. لا تستخدم Hobby أو Pro.
-- **Supabase Free:** قاعدة البيانات التشغيلية ضمن حدود الخطة المجانية.
-- **Zilliz Free / Neo4j AuraDB Free:** لا يستخدمان إلا إذا كان هناك مورد مجاني متاح فعلاً في الحساب وضمن حصته.
-- **Vercel:** لا يستضيف أعمال Raidan Studio التجارية على Hobby؛ شروط Hobby تقصر الاستخدام على الشخصي أو غير التجاري. لا يُستخدم للاستضافة الإنتاجية في الوضع الحالي.
-- **D:\CreativeStudio:** مساحة Windows لمزامنة المواد الداخلة والخارجة والنسخ العاملة مع البرامج والوكلاء المحليين. ليست مستودع الكود ولا خادم المنصة.
+## Development
 
-## مساحة المزامنة المحلية
+- Read `AGENTS.md` and `CODEX_START.md`.
+- Run `npm test` and `npm run check`.
+- Worker source/config: `apps/portal-worker/`.
+- Supabase API: `supabase/functions/studio-api/`.
+- SQL migrations: `supabase/migrations/`.
 
-ينشئ scripts/bootstrap-windows.ps1 بنية المجلدات فقط، دون تثبيت برامج أو إنشاء .env أو استنساخ الكود:
+## Free-only policy
 
-- incoming/ مواد من السحابة إلى الجهاز.
-- references/ مراجع معتمدة.
-- working/ نسخ العمل المحلية.
-- outgoing/ نتائج البرامج والوكلاء المحليين للرفع.
-- manifests/ إصدارات وchecksums وسجل المزامنة.
-- conflicts/ نسخ متعارضة لا يتم الكتابة فوقها.
-- cache/ ملفات مؤقتة قابلة لإعادة البناء.
-- logs/ سجلات المزامنة المنقحة.
-
-المزامنة تبدأ من الجهاز باتصال HTTPS صادر، ولا تتطلب فتح منفذ inbound. لا تنتقل الحذوفات تلقائياً، ولا تستبدل الإصدارات الأحدث بصمت.
-
-## سياسة التكلفة — إلزامية
-
-**الميزانية الإضافية المسموح بها حالياً: 0 دولار.**
-
-- لا اشتراكات ولا ترقيات ولا إضافات مدفوعة ولا API usage مدفوع.
-- لا استخدام لتجربة مؤقتة باعتبارها خطة مجانية دائمة.
-- لا تجاوز لحصص الخطط المجانية.
-- إذا اقترب أي مورد من حدوده، أوقف العملية أو اقترح بديلاً مجانياً؛ لا ترقِّ الخطة.
-- لا تستخدم مزودات توليد AI عبر API إلا بوجود حصة مجانية متكررة ومؤكدة تمنع الفوترة.
-
-## ملفات أساسية
-
-- AGENTS.md — تعليمات Codex الدائمة.
-- CODEX_START.md — البرومبت الرئيسي.
-- docs/ARCHITECTURE.md — المعمارية السحابية.
-- docs/FREE-TIER-DEPLOYMENT.md — مصفوفة الاستضافة المجانية والقيود.
-- docs/LOCAL-SYNC.md — حدود ومسار المزامنة المحلية.
-- docs/RESOURCE-INVENTORY.md — جرد الموارد الموجود.
-- docs/ENVIRONMENT.md و.env.example — متغيرات بيئة الخدمات السحابية فقط.
-- prompts/ — برومبتات التنفيذ المرحلي.
-- scripts/ — أدوات التحقق والتهيئة المحلية.
-
-لا يحتوي المستودع على أسرار فعلية، ولا يعني وجود وثيقة أو DNS record أن الخدمة منشورة أو متصلة.
+No paid plans, add-ons, API overages, trial-credit dependencies or paid generation APIs. Existing resources are reused; no existing Cloudflare/Railway projects or R2 buckets are deleted or replaced.
