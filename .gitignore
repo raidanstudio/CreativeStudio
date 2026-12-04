@@ -1,0 +1,56 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials/
+service-account*.json
+
+# Dependencies/build
+node_modules/
+.pnpm-store/
+dist/
+build/
+.next/
+.turbo/
+coverage/
+.cache/
+
+# Local workspaces and generated media
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.blend1
+*.kra~
+*.psd~
+*.aep
+*.drp
+*.mov
+*.mp4
+*.wav
+*.aiff
+*.exr
+*.dpx
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.zip
+*.7z
+*.tar
+*.gz
+
+# Logs/temp/editor files
+*.log
+logs/
+tmp/
+temp/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
