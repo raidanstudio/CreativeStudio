@@ -40,7 +40,7 @@ Read README.md and these documents before planning or changing the platform:
 - Build and test the application in Codex Cloud against the GitHub repository. Do not instruct the user to clone the project to `D:\CreativeStudio` as a prerequisite.
 - Codex Cloud is the engineering/build environment, not the permanent production host. GitHub is the source of truth; deploy runtime components only to approved free-tier hosting.
 - Hosting is split by capability: Cloudflare Free for edge, Access, static UI and small Workers; Railway Free only for small request-driven services that fit its monthly free credits and sleep behavior; Supabase Free for relational data; existing R2 free allowance for objects; Zilliz Free and Neo4j AuraDB Free only if the account's free resources are available and within quotas.
-- Vercel Hobby is not approved for Raidan Studio's commercial workloads; do not deploy business production workloads there. Reconsider only if a compliant $0 plan becomes available or the user authorizes a paid plan (currently disallowed).
+- Vercel Hobby is not approved for Raidan Studio's commercial workloads; do not deploy business production workloads or upload proprietary project assets there. Its current Hobby terms restrict use to personal/non-commercial purposes and include content-training terms. Reconsider only if a compliant $0 plan becomes available (paid plans remain disallowed).
 - Do not activate Vercel Blob/Drives, Cloudflare paid Workers, Stream/Images, Railway Hobby/Pro, paid Redis, or any other paid add-on.
 
 ## Engineering workflow
@@ -75,7 +75,7 @@ Mixos is an interactive 3D authoring/previsualization tool when a session is con
 ## Environment and definition of done
 
 - Use .env.example as the canonical variable inventory.
-- Keep real secrets in provider Secret Managers or ignored local .env files.
+- Keep real cloud secrets only in Codex Cloud environment secrets or the relevant provider Secret Manager. Do not create or store cloud .env files on the Windows sync workspace.
 - Run scripts/validate-env.mjs with the appropriate profile.
 - Never commit .env, credentials, certificates, private keys, database dumps, or media assets.
 - A task is done only when acceptance criteria pass, the right owner approves it, documentation is updated, and production/data-preservation constraints remain intact.
