@@ -1,0 +1,115 @@
+# Development workflow — Phase 1
+
+Phase 1 is the engineering foundation: the repository builds, tests run, and the zero-cost
+policy is executable code. No cloud resource is created and nothing is deployed in this phase.
+
+## Where to work
+
+- Clone the repository anywhere outside `D:\CreativeStudio`. That path is the Windows
+  material-exchange workspace and must not hold the application checkout (`docs/LOCAL-SYNC.md`).
+- `D:\CreativeStudio` is never used as a repository path, build root, or runtime host.
+
+## Toolchain
+
+Node `^22.12.0 || ^24.0.0 || >=26.0.0` (the range `vitest` 5 and `vite` 8 support), pinned in
+`.nvmrc` to `22` and declared in `package.json` under `engines`. TypeScript is strict and ESM.
+
+## Commands
+
+```bash
+npm install            # install workspace dependencies
+npm run verify         # typecheck + lint + tests — the single CI gate
+npm run typecheck      # tsc --noEmit
+npm run lint           # oxlint --deny-warnings apps packages scripts
+npm test               # vitest run (policy, api, and the secret-scanner self-test)
+npm run check:secrets  # fail on credential-shaped content in tracked files
+npm run dev -w @raidan/api   # local worker via wrangler (wrangler.toml sets BILLING_POLICY)
+```
+
+`npm run check:env` runs `scripts/validate-env.mjs` against the process environment, so it needs
+populated variables. To check the template itself, run:
+
+```bash
+node scripts/validate-env.mjs --profile local-sync --file .env.example
+```
+
+`npm run check:secrets -- --path <file>` scans one file instead of the tracked tree. The scanner
+also has a self-test (`scripts/test/check-no-secrets.test.mjs`) that runs as part of `npm test`.
+
+## CI
+
+`.github/workflows/ci.yml` runs three jobs: `npm run verify`, the tracked-secret scan, and
+`wrangler deploy --dry-run` (bundle only, never a deploy).
+
+The repository uses the **SHA-256 object format**, so those jobs do not use `actions/checkout`:
+it initialises a SHA-1 repository and fetches by raw commit SHA, which cannot address SHA-256
+objects, and fails with `couldn't find remote ref <sha>`. Each job instead runs
+`git init --object-format=sha256` and fetches `${GITHUB_REF}` by name. Keep that shape when
+editing the workflow, and check out by ref name in any new job.
+
+## Layout
+
+```
+apps/api/            Cloudflare Worker that exposes the policy gate
+packages/policy/     dependency-free decision engine (default-deny)
+scripts/             environment validator, tracked-secret scanner, local bootstrap
+docs/                architecture, policy, plans
+infra/cloudflare/    existing deployed Worker source (do not modify without approval)
+```
+
+## Runtime guard contract
+
+`apps/api` refuses to serve (`503 BLOCKED_BY_ZERO_COST_POLICY`) unless the runtime environment is
+configured for zero-cost operation:
+
+- `BILLING_POLICY` must be **exactly** `free_only`. An absent or empty value is a missing
+  declaration, not permission, and is rejected.
+- `ALLOW_PAID_SERVICES`, `ALLOW_USAGE_OVERAGE`, `ALLOW_PAID_AI_APIS`, and `ALLOW_PLAN_UPGRADES`
+  must all be false. Any truthy spelling (`true`, `1`, `yes`, `on`, case-insensitive) blocks
+  traffic and is named in the 503 body.
+
+The guard covers `/healthz` deliberately: a misconfigured deployment must fail its own health
+check rather than report healthy while contradicting `docs/FREE-TIER-DEPLOYMENT.md`. The 503 body
+includes the effective `billingPolicy` and the list of `violations` so the misconfiguration is
+visible from the failing endpoint.
+
+## Decision engine
+
+`@raidan/policy` implements the mandatory pre-deploy gate as code:
+
+- `evaluatePlan(descriptor)` returns `ALLOWED` or `BLOCKED_BY_ZERO_COST_POLICY` and reports every
+  violated rule. It denies by default: a field that is absent or not a boolean is treated as
+  unsafe (`recurringFree` must be exactly `true`; `trialCreditDependent`, `overageBillable`, and
+  `meteredBilling` must be exactly `false`). An empty descriptor returns a blocked decision rather
+  than throwing.
+- `METERED_BILLING` covers per-request, per-token, and per-compute pricing, which can cost money
+  with no monthly fee and no "overage" in the plan sense (for example paid AI APIs).
+- `assertZeroCost(descriptor)` throws `ZeroCostPolicyError` for any blocked offer.
+- `checkQuota(percent)` returns `ok` / `warn` (>= 70) / `stop` (>= 85), matching the thresholds in
+  `docs/ARCHITECTURE.md`. A missing or non-finite measurement is read as zero usage, never as
+  `stop`, so it cannot silence a provider.
+
+The HTTP boundary additionally rejects unknown fields (so `usage_percent` cannot be silently
+ignored), non-JSON content types (`415`), oversized declared bodies (`413`), and a known path with
+the wrong method (`405`).
+
+## Secret scan
+
+`scripts/check-no-secrets.mjs` scans every tracked file, including `docs/` and `prompts/`, and
+fails on: private-key blocks, GitHub/OpenAI/Supabase token shapes, JWTs, connection strings
+carrying `user:password@`, and populated assignments to `*_SECRET`, `*_TOKEN`, `*_PASSWORD`,
+`*_API_KEY`, `*_ACCESS_KEY`, `*_CREDENTIALS`, `*_DSN`, `DATABASE_URL`, or `*_KEY` values of
+credential length. Placeholder conventions (`__SET_ME__`, `<...>`, `${...}`, empty) are accepted;
+files larger than 2 MB are reported as skipped rather than ignored silently. Only `path:line` and
+the rule name are printed — never the value.
+
+## Not in this phase
+
+Supabase schema and migrations, Worker deployment, the Arabic control-center UI, MCP/A2A
+gateways, and the local sync bridge. Each waits for its own approved phase in
+`docs/EXECUTION-PLAN.md`.
+
+## Cost
+
+Dependencies are open source. CI runs on GitHub's included allowance. No deployment, no paid API,
+no trial credit.

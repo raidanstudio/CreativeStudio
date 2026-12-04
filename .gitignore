@@ -13,6 +13,9 @@ service-account*.json
 
 # Dependencies/build
 node_modules/
+.wrangler/
+*.tsbuildinfo
+.superpowers/
 .pnpm-store/
 dist/
 build/
